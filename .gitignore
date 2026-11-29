@@ -1,0 +1,13 @@
+# 敏感配置与数据库（含节点密码、订阅 Token）
+*.yaml
+*.yml
+*.sqlite
+*.db
+shared_preferences.json
+backup_*/
+
+# 临时文件与日志
+*.log
+*.tmp
+.DS_Store
+Thumbs.db
