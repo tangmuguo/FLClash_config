@@ -1,5 +1,5 @@
 // FlClash 全局智能分流覆写脚本
-// 覆盖：Google日区(全系)、Firefox日区(Mozilla全系)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、Tailscale共存、DNS防污染与Sniffer
+// 覆盖：Google日区(全系)、Firefox(Mozilla全系默认直连)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、Tailscale共存、DNS防污染与Sniffer
 
 function uniq(arr) {
   var seen = {};
@@ -96,14 +96,15 @@ function main(config) {
     proxies: uniq(mediaProxies)
   });
 
-  var firefoxJpProxies = jpSafeNodes.length > 0
-    ? ["🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
-    : ["Everything Else"];
+  var firefoxProxies = ["DIRECT", "Everything Else"];
+  if (jpSafeNodes.length > 0) {
+    firefoxProxies = firefoxProxies.concat(["🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback"]).concat(jpSafeNodes);
+  }
 
   groups.push({
-    name: "Firefox JP",
+    name: "Firefox",
     type: "select",
-    proxies: uniq(firefoxJpProxies)
+    proxies: uniq(firefoxProxies)
   });
 
   var bybitProxies = krSafeNodes.length > 0
@@ -315,7 +316,7 @@ function main(config) {
   var baseExIf = Array.isArray(config.tun["exclude-interface"]) ? config.tun["exclude-interface"] : [];
   config.tun["exclude-interface"] = uniq(baseExIf.concat(["Tailscale"]));
 
-  // 全局有序分流规则（无广告拦截，本地回环置顶防进程误伤，Google 与 Mozilla/Firefox 全系锁定日区）
+  // 全局有序分流规则（无广告拦截，本地回环置顶防进程误伤，Google 全系锁定日区，Mozilla/Firefox 默认直连）
   config.rules = [
     // 0. 阻止 IDM 自动更新与联网检查
     "DOMAIN-SUFFIX,internetdownloadmanager.com,REJECT",
@@ -435,19 +436,19 @@ function main(config) {
     "DOMAIN-SUFFIX,bytick.com,🇰🇷 Bybit",
     "DOMAIN-SUFFIX,bycsi.com,🇰🇷 Bybit",
 
-    // 6. Mozilla / Firefox 官方生态全系统一日区（账号同步、Relay、插件商店、自动更新与底层云后端）
-    "DOMAIN-SUFFIX,firefox.com,Firefox JP",
-    "DOMAIN-SUFFIX,mozilla.org,Firefox JP",
-    "DOMAIN-SUFFIX,mozilla.com,Firefox JP",
-    "DOMAIN-SUFFIX,mozilla.net,Firefox JP",
-    "DOMAIN-SUFFIX,firefoxusercontent.com,Firefox JP",
-    "DOMAIN-SUFFIX,mozgcp.net,Firefox JP",
-    "DOMAIN-SUFFIX,mozaws.net,Firefox JP",
-    "DOMAIN-SUFFIX,mozit.cloud,Firefox JP",
-    "DOMAIN-SUFFIX,mozmail.com,Firefox JP",
-    "DOMAIN-SUFFIX,mozilla.ai,Firefox JP",
-    "DOMAIN-SUFFIX,getpocket.com,Firefox JP",
-    "GEOSITE,mozilla,Firefox JP",
+    // 6. Mozilla / Firefox 官方生态（默认直连，避免共享代理 IP 触发 Fastly 验证与 TLS 断连，必要时可手切代理）
+    "DOMAIN-SUFFIX,firefox.com,Firefox",
+    "DOMAIN-SUFFIX,mozilla.org,Firefox",
+    "DOMAIN-SUFFIX,mozilla.com,Firefox",
+    "DOMAIN-SUFFIX,mozilla.net,Firefox",
+    "DOMAIN-SUFFIX,firefoxusercontent.com,Firefox",
+    "DOMAIN-SUFFIX,mozgcp.net,Firefox",
+    "DOMAIN-SUFFIX,mozaws.net,Firefox",
+    "DOMAIN-SUFFIX,mozit.cloud,Firefox",
+    "DOMAIN-SUFFIX,mozmail.com,Firefox",
+    "DOMAIN-SUFFIX,mozilla.ai,Firefox",
+    "DOMAIN-SUFFIX,getpocket.com,Firefox",
+    "GEOSITE,mozilla,Firefox",
 
     // 7. AI 专区组（非 Google 系 AI，自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
     "PROCESS-NAME,ChatGPT.exe,AI (Except Google)",
