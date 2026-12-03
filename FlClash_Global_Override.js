@@ -305,6 +305,10 @@ function main(config) {
 
   // 全局有序分流规则（无广告拦截，本地回环置顶防进程误伤，Google 与 Mozilla/Firefox 全系锁定日区）
   config.rules = [
+    // 0. 阻止 IDM 自动更新与联网检查
+    "DOMAIN-SUFFIX,internetdownloadmanager.com,REJECT",
+    "DOMAIN-SUFFIX,tonec.com,REJECT",
+
     // 1. 局域网 / 回环 / Tailscale / 机场订阅更新域名直连（防节点挂掉后无法拉新订阅）
     "DOMAIN-SUFFIX,750bet.shop,DIRECT",
     "DOMAIN-SUFFIX,pqjc.site,DIRECT",
