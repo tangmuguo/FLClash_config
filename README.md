@@ -8,7 +8,7 @@
 
 - **动态兼容多机场与节点变更**：不写死节点名与协议参数，自动识别并保留 AnyTLS / Hysteria2 / VLESS / Trojan 等协议；自动剔除流量/到期信息节点及高倍率节点（如 `*8`、`5倍消耗`）。
 - **日区 Google 全系锁定 (`🇯🇵 Google JP`)**：将 Google 搜索/账号/Play/Pay、Gmail、Google 学术、YouTube、Gemini、Antigravity 全部统一锁定日本节点，防止账号归属地漂移或支付风控。
-- **日区 Firefox 全系锁定 (`🇯🇵 Firefox JP`)**：将 Mozilla / Firefox 账号同步 (Sync)、插件商店 (Add-ons)、Relay 隐私邮箱、浏览器自动更新 CDN、MDN 及底层 `mozgcp` / `mozaws` 云后端统一锁定日本节点。
+- **日区 Firefox 全系锁定 (`Firefox JP`)**：将 Mozilla / Firefox 账号同步 (Sync)、插件商店 (Add-ons)、Relay 隐私邮箱、浏览器自动更新 CDN、MDN 及底层 `mozgcp` / `mozaws` 云后端统一锁定日本节点。
 - **Bybit 防封号保护 (`🇰🇷 Bybit`)**：固定走韩国节点；若当前机场无韩国节点，自动回退 `REJECT` 阻断连接，避免误用受限地区 IP 触发风控。
 - **防更新死锁与 DNS 防污染**：
   - 将机场订阅更新域名置顶直连，防止旧节点失效时无法拉取新节点；
@@ -29,7 +29,7 @@
 | `AI (Except Google)` | 非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），已自动剔除港俄节点 | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 日/新/美节点 |
 | `🇯🇵 Google JP` | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 固定单个日本节点 |
 | `Media (Except YouTube)` | 除 YouTube 外的海外流媒体与社交平台（Netflix、X、Telegram、Instagram、Discord、Reddit，含 Telegram 专属 IP 段及 Windows 端 Telegram/Discord 进程兜底） | `💰 Low-Cost Auto`（默认，自动走 `0.1x`/`0.2x` 低倍率节点，也可手切 `⚡ Lowest Ping Auto`） |
-| `🇯🇵 Firefox JP` | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 固定单个日本节点 |
+| `Firefox JP` | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 固定单个日本节点 |
 | `🇰🇷 Bybit` | `bybit.com` / `bytick.com` 等 | `🇰🇷 韩国`（无韩国节点机场自动 `REJECT`） |
 | `Academic Web` | 外文学术期刊库（Nature、RSC、ScienceDirect、Springer、IEEE、Wiley、ACS、arXiv 等） | 校园网保持 `DIRECT`；校外可切 `Everything Else` |
 

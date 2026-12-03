@@ -101,7 +101,7 @@ function main(config) {
     : ["Everything Else"];
 
   groups.push({
-    name: "🇯🇵 Firefox JP",
+    name: "Firefox JP",
     type: "select",
     proxies: uniq(firefoxJpProxies)
   });
@@ -436,18 +436,18 @@ function main(config) {
     "DOMAIN-SUFFIX,bycsi.com,🇰🇷 Bybit",
 
     // 6. Mozilla / Firefox 官方生态全系统一日区（账号同步、Relay、插件商店、自动更新与底层云后端）
-    "DOMAIN-SUFFIX,firefox.com,🇯🇵 Firefox JP",
-    "DOMAIN-SUFFIX,mozilla.org,🇯🇵 Firefox JP",
-    "DOMAIN-SUFFIX,mozilla.com,🇯🇵 Firefox JP",
-    "DOMAIN-SUFFIX,mozilla.net,🇯🇵 Firefox JP",
-    "DOMAIN-SUFFIX,firefoxusercontent.com,🇯🇵 Firefox JP",
-    "DOMAIN-SUFFIX,mozgcp.net,🇯🇵 Firefox JP",
-    "DOMAIN-SUFFIX,mozaws.net,🇯🇵 Firefox JP",
-    "DOMAIN-SUFFIX,mozit.cloud,🇯🇵 Firefox JP",
-    "DOMAIN-SUFFIX,mozmail.com,🇯🇵 Firefox JP",
-    "DOMAIN-SUFFIX,mozilla.ai,🇯🇵 Firefox JP",
-    "DOMAIN-SUFFIX,getpocket.com,🇯🇵 Firefox JP",
-    "GEOSITE,mozilla,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,firefox.com,Firefox JP",
+    "DOMAIN-SUFFIX,mozilla.org,Firefox JP",
+    "DOMAIN-SUFFIX,mozilla.com,Firefox JP",
+    "DOMAIN-SUFFIX,mozilla.net,Firefox JP",
+    "DOMAIN-SUFFIX,firefoxusercontent.com,Firefox JP",
+    "DOMAIN-SUFFIX,mozgcp.net,Firefox JP",
+    "DOMAIN-SUFFIX,mozaws.net,Firefox JP",
+    "DOMAIN-SUFFIX,mozit.cloud,Firefox JP",
+    "DOMAIN-SUFFIX,mozmail.com,Firefox JP",
+    "DOMAIN-SUFFIX,mozilla.ai,Firefox JP",
+    "DOMAIN-SUFFIX,getpocket.com,Firefox JP",
+    "GEOSITE,mozilla,Firefox JP",
 
     // 7. AI 专区组（非 Google 系 AI，自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
     "PROCESS-NAME,ChatGPT.exe,AI (Except Google)",
