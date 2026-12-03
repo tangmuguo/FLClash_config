@@ -1,6 +1,6 @@
 # FlClash 全局智能分流覆写配置
 
-适用于 **FlClash (Windows & Android)** 的跨机场通用 JavaScript 覆写脚本，按个人日常高频场景（日区 Google 账号、非 Google AI 工具、韩国 Bybit、低倍率流媒体、高校/学术文献、Tailscale 共存）定制，**每次同步订阅自动动态分拣节点，换机器或换协议无需改脚本**。
+适用于 **FlClash (Windows & Android)** 的跨机场通用 JavaScript 覆写脚本，按个人日常高频场景（日区 Google 账号、日区 Firefox 服务、非 Google AI 工具、韩国 Bybit、低倍率流媒体、高校/学术文献、Tailscale 共存）定制，**每次同步订阅自动动态分拣节点，换机器或换协议无需改脚本**。
 
 ---
 
@@ -8,10 +8,12 @@
 
 - **动态兼容多机场与节点变更**：不写死节点名与协议参数，自动识别并保留 AnyTLS / Hysteria2 / VLESS / Trojan 等协议；自动剔除流量/到期信息节点及高倍率节点（如 `*8`、`5倍消耗`）。
 - **日区 Google 全系锁定 (`🇯🇵 Google JP`)**：将 Google 搜索/账号/Play/Pay、Gmail、Google 学术、YouTube、Gemini、Antigravity 全部统一锁定日本节点，防止账号归属地漂移或支付风控。
+- **日区 Firefox 全系锁定 (`🇯🇵 Firefox JP`)**：将 Mozilla / Firefox 账号同步 (Sync)、插件商店 (Add-ons)、Relay 隐私邮箱、浏览器自动更新 CDN、MDN 及底层 `mozgcp` / `mozaws` 云后端统一锁定日本节点。
 - **Bybit 防封号保护 (`🇰🇷 Bybit`)**：固定走韩国节点；若当前机场无韩国节点，自动回退 `REJECT` 阻断连接，避免误用受限地区 IP 触发风控。
 - **防更新死锁与 DNS 防污染**：
   - 将机场订阅更新域名置顶直连，防止旧节点失效时无法拉取新节点；
-  - 采用 `Fake-IP` + `#DIRECT` DNS 与全规则 `no-resolve`，消除节点失联时的 DNS 循环依赖死锁。
+  - 采用 `Fake-IP` + `#DIRECT` DNS 与全规则 `no-resolve`，消除节点失联时的 DNS 循环依赖死锁；
+  - 按 Mozilla 官方金丝雀规范对 `use-application-dns.net` 返回 `NXDOMAIN`（`rcode://name_error`），让 Firefox 自动回退走系统 DNS，避免浏览器内置 DoH 绕过 `Fake-IP` 与校内网/国内分流。
 - **Tailscale TUN 共存**：排除 `100.64.0.0/10` / `fd7a:115c:a1e0::/48` 网段与 `Tailscale` 网卡，`+.ts.net` 跳过 Fake-IP 并定向 `100.100.100.100` MagicDNS（只需不在 Tailscale 中开启 Exit Node，即可与 FlClash TUN 同时运行）。
 - **零广告拦截规则**：不加入激进 `REJECT` 广告规则，避免误杀微信小程序、闲鱼、网课视频流。
 
@@ -19,13 +21,14 @@
 
 ## 策略组结构说明
 
-### 1. 前排 6 个业务分流组（均为手动单选 `select`，互不重叠）
+### 1. 前排 7 个业务分流组（均为手动单选 `select`，互不重叠）
 
 | 策略组 | 接管流量 | 推荐日常选择 |
 | :--- | :--- | :--- |
 | `Everything Else` | 除下列专用组及直连外的其余海外流量（GitHub、X、Telegram、Z-Library、Steam 商店等） | `Lowest Ping Auto` 或任意自选节点 |
 | `🇯🇵 AI` | 非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），已自动剔除港俄节点 | `Japan Fallback` 或日/新/美节点 |
 | `🇯🇵 Google JP` | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `Japan Fallback` 或固定单个日本节点 |
+| `🇯🇵 Firefox JP` | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | `Japan Fallback` 或固定单个日本节点 |
 | `🇰🇷 Bybit` | `bybit.com` / `bytick.com` 等 | `🇰🇷 韩国`（无韩国节点机场自动 `REJECT`） |
 | `Media (Except YouTube)` | 除 YouTube 外的海外流媒体（如 Netflix） | `Low-Cost Auto`（自动走 `0.1x`/`0.2x` 低倍率节点） |
 | `Academic Web` | 外文学术期刊库（Nature、RSC、ScienceDirect、Springer、IEEE、Wiley、ACS、arXiv 等） | 校园网保持 `DIRECT`；校外可切 `Everything Else` |
@@ -59,7 +62,7 @@
 2. **「工具 -> 网络」**：
    - 开启 **VPN**、**IPv6**、**DNS劫持**，栈模式选 **`mixed`**。
    - **关闭「允许应用绕过VPN」**（防止 Google Play 服务自行绕开隧道走 5G 漏 IP 导致日区掉区）。
-3. **「工具 -> 访问控制」**：开启黑名单模式（**拒绝已选应用**），勾选微信、支付宝、云闪付、手机银行、淘宝、闲鱼、B站、学习通等国内 App 绕过 VPN（**切勿勾选** `Google Play 商店`、`Google Play 服务`、`YouTube`、`Chrome`、`Gmail`、`ChatGPT`、`Bybit`）。
+3. **「工具 -> 访问控制」**：开启黑名单模式（**拒绝已选应用**），勾选微信、支付宝、云闪付、手机银行、淘宝、闲鱼、B站、学习通等国内 App 绕过 VPN（**切勿勾选** `Google Play 商店`、`Google Play 服务`、`YouTube`、`Chrome`、`Firefox`、`Gmail`、`ChatGPT`、`Bybit`）。
 4. **「工具 -> 常规」**：开启 **统一延迟**、**TCP并发**、**自动关闭连接**、**内核 IPv6**、**Geo低内存模式**；关闭 **查找进程**。
 5. *注意*：未 Root 安卓同一时间仅支持单个 VPN 运行，开启 UU 手游加速器或手机端 Tailscale 时系统会暂时断开 FlClash。
 

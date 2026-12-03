@@ -1,5 +1,5 @@
 // FlClash 全局智能分流覆写脚本
-// 覆盖：Google日区(全系)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率)、Academic Web、Tailscale共存、DNS防污染与Sniffer
+// 覆盖：Google日区(全系)、Firefox日区(Mozilla全系)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率)、Academic Web、Tailscale共存、DNS防污染与Sniffer
 
 function uniq(arr) {
   var seen = {};
@@ -84,6 +84,16 @@ function main(config) {
     name: "🇯🇵 Google JP",
     type: "select",
     proxies: uniq(googleJpProxies)
+  });
+
+  var firefoxJpProxies = jpSafeNodes.length > 0
+    ? ["Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
+    : ["Everything Else"];
+
+  groups.push({
+    name: "🇯🇵 Firefox JP",
+    type: "select",
+    proxies: uniq(firefoxJpProxies)
   });
 
   var bybitProxies = krSafeNodes.length > 0
@@ -193,7 +203,8 @@ function main(config) {
       "+.pool.ntp.org",
       "+.music.163.com",
       "+.126.net",
-      "+.srv.nintendo.net"
+      "+.srv.nintendo.net",
+      "+.use-application-dns.net"
     ],
     "default-nameserver": [
       "223.5.5.5",
@@ -219,6 +230,7 @@ function main(config) {
       "223.5.5.5#DIRECT"
     ],
     "nameserver-policy": {
+      "+.use-application-dns.net": "rcode://name_error",
       "+.ts.net": "100.100.100.100",
       "+.ustb.edu.cn": ["system", "https://doh.pub/dns-query#DIRECT"],
       "+.ustb.cn": ["system", "https://doh.pub/dns-query#DIRECT"],
@@ -291,7 +303,7 @@ function main(config) {
   var baseExIf = Array.isArray(config.tun["exclude-interface"]) ? config.tun["exclude-interface"] : [];
   config.tun["exclude-interface"] = uniq(baseExIf.concat(["Tailscale"]));
 
-  // 全局有序分流规则（无广告拦截，本地回环置顶防进程误伤，Google 全系统一走 🇯🇵 Google JP）
+  // 全局有序分流规则（无广告拦截，本地回环置顶防进程误伤，Google 与 Mozilla/Firefox 全系锁定日区）
   config.rules = [
     // 1. 局域网 / 回环 / Tailscale / 机场订阅更新域名直连（防节点挂掉后无法拉新订阅）
     "DOMAIN-SUFFIX,750bet.shop,DIRECT",
@@ -407,7 +419,21 @@ function main(config) {
     "DOMAIN-SUFFIX,bytick.com,🇰🇷 Bybit",
     "DOMAIN-SUFFIX,bycsi.com,🇰🇷 Bybit",
 
-    // 6. AI 专区组（非 Google 系 AI，自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
+    // 6. Mozilla / Firefox 官方生态全系统一日区（账号同步、Relay、插件商店、自动更新与底层云后端）
+    "DOMAIN-SUFFIX,firefox.com,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,mozilla.org,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,mozilla.com,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,mozilla.net,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,firefoxusercontent.com,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,mozgcp.net,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,mozaws.net,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,mozit.cloud,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,mozmail.com,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,mozilla.ai,🇯🇵 Firefox JP",
+    "DOMAIN-SUFFIX,getpocket.com,🇯🇵 Firefox JP",
+    "GEOSITE,mozilla,🇯🇵 Firefox JP",
+
+    // 7. AI 专区组（非 Google 系 AI，自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
     "PROCESS-NAME,ChatGPT.exe,🇯🇵 AI",
     "PROCESS-NAME,codex.exe,🇯🇵 AI",
     "PROCESS-NAME,codex-code-mode-host.exe,🇯🇵 AI",
@@ -430,7 +456,7 @@ function main(config) {
     "DOMAIN-SUFFIX,x.ai,🇯🇵 AI",
     "DOMAIN-SUFFIX,grok.com,🇯🇵 AI",
 
-    // 7. 学术与文献（Z-Lib 必走代理，中文直连，外文期刊走 Academic Web 默认直连）
+    // 8. 学术与文献（Z-Lib 必走代理，中文直连，外文期刊走 Academic Web 默认直连）
     "DOMAIN-SUFFIX,z-library.sk,Everything Else",
     "DOMAIN-SUFFIX,1lib.sk,Everything Else",
     "DOMAIN-SUFFIX,singlelogin.re,Everything Else",
@@ -467,7 +493,7 @@ function main(config) {
     "DOMAIN-SUFFIX,researchgate.net,Academic Web",
     "GEOSITE,category-scholar-!cn,Academic Web",
 
-    // 8. 游戏下载 CDN / Windows 更新 / 高频国内非 .cn 域名直连
+    // 9. 游戏下载 CDN / Windows 更新 / 高频国内非 .cn 域名直连
     "GEOSITE,steam@cn,DIRECT",
     "GEOSITE,category-games@cn,DIRECT",
     "DOMAIN-SUFFIX,steamserver.net,DIRECT",
@@ -498,10 +524,10 @@ function main(config) {
     "GEOSITE,microsoft@cn,DIRECT",
     "GEOSITE,steam,Everything Else",
 
-    // 9. 其他海外Media (Except YouTube)组（优先走低倍率节点）
+    // 10. 其他海外Media (Except YouTube)组（优先走低倍率节点）
     "GEOSITE,netflix,Media (Except YouTube)",
 
-    // 10. 通用海外与国内兜底
+    // 11. 通用海外与国内兜底
     "GEOSITE,github,Everything Else",
     "GEOSITE,telegram,Everything Else",
     "GEOSITE,twitter,Everything Else",
