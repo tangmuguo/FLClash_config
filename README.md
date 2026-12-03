@@ -26,7 +26,7 @@
 | 策略组 | 接管流量 | 推荐日常选择 |
 | :--- | :--- | :--- |
 | `Everything Else` | 除下列专用组及直连外的其余海外流量（GitHub、X、Telegram、Z-Library、Steam 商店等） | `Lowest Ping Auto` 或任意自选节点 |
-| `🇯🇵 AI` | 非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），已自动剔除港俄节点 | `Japan Fallback` 或日/新/美节点 |
+| `🇯🇵 AI (Except Google)` | 非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），已自动剔除港俄节点 | `Japan Fallback` 或日/新/美节点 |
 | `🇯🇵 Google JP` | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `Japan Fallback` 或固定单个日本节点 |
 | `🇯🇵 Firefox JP` | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | `Japan Fallback` 或固定单个日本节点 |
 | `🇰🇷 Bybit` | `bybit.com` / `bytick.com` 等 | `🇰🇷 韩国`（无韩国节点机场自动 `REJECT`） |
