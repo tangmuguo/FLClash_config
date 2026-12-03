@@ -26,7 +26,7 @@
 | 策略组 | 接管流量 | 推荐日常选择 |
 | :--- | :--- | :--- |
 | `Everything Else` | 除下列专用组及直连外的其余海外流量（GitHub、Z-Library、Steam 商店等） | `Lowest Ping Auto` 或任意自选节点 |
-| `🇯🇵 AI (Except Google)` | 非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），已自动剔除港俄节点 | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `Japan Fallback` / 日/新/美节点 |
+| `AI (Except Google)` | 非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），已自动剔除港俄节点 | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `Japan Fallback` / 日/新/美节点 |
 | `🇯🇵 Google JP` | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `Japan Fallback` / 固定单个日本节点 |
 | `Media (Except YouTube)` | 除 YouTube 外的海外流媒体与社交平台（Netflix、X、Telegram、Instagram、Discord、Reddit，含 Telegram 专属 IP 段及 Windows 端 Telegram/Discord 进程兜底） | `Low-Cost Auto`（默认，自动走 `0.1x`/`0.2x` 低倍率节点，也可手切 `Lowest Ping Auto`） |
 | `🇯🇵 Firefox JP` | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `Japan Fallback` / 固定单个日本节点 |

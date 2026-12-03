@@ -71,7 +71,7 @@ function main(config) {
   aiProxies.push("Everything Else");
 
   groups.push({
-    name: "🇯🇵 AI (Except Google)",
+    name: "AI (Except Google)",
     type: "select",
     proxies: uniq(aiProxies)
   });
@@ -450,27 +450,27 @@ function main(config) {
     "GEOSITE,mozilla,🇯🇵 Firefox JP",
 
     // 7. AI 专区组（非 Google 系 AI，自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
-    "PROCESS-NAME,ChatGPT.exe,🇯🇵 AI (Except Google)",
-    "PROCESS-NAME,codex.exe,🇯🇵 AI (Except Google)",
-    "PROCESS-NAME,codex-code-mode-host.exe,🇯🇵 AI (Except Google)",
-    "GEOSITE,openai,🇯🇵 AI (Except Google)",
-    "GEOSITE,anthropic,🇯🇵 AI (Except Google)",
-    "GEOSITE,perplexity,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,chatgpt.com,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,openai.com,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,oaistatic.com,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,oaiusercontent.com,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,claude.ai,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,anthropic.com,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,openrouter.ai,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,huggingface.co,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,hf.co,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,cursor.com,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,cursor.sh,🇯🇵 AI (Except Google)",
-    "DOMAIN,copilot.microsoft.com,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,githubcopilot.com,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,x.ai,🇯🇵 AI (Except Google)",
-    "DOMAIN-SUFFIX,grok.com,🇯🇵 AI (Except Google)",
+    "PROCESS-NAME,ChatGPT.exe,AI (Except Google)",
+    "PROCESS-NAME,codex.exe,AI (Except Google)",
+    "PROCESS-NAME,codex-code-mode-host.exe,AI (Except Google)",
+    "GEOSITE,openai,AI (Except Google)",
+    "GEOSITE,anthropic,AI (Except Google)",
+    "GEOSITE,perplexity,AI (Except Google)",
+    "DOMAIN-SUFFIX,chatgpt.com,AI (Except Google)",
+    "DOMAIN-SUFFIX,openai.com,AI (Except Google)",
+    "DOMAIN-SUFFIX,oaistatic.com,AI (Except Google)",
+    "DOMAIN-SUFFIX,oaiusercontent.com,AI (Except Google)",
+    "DOMAIN-SUFFIX,claude.ai,AI (Except Google)",
+    "DOMAIN-SUFFIX,anthropic.com,AI (Except Google)",
+    "DOMAIN-SUFFIX,openrouter.ai,AI (Except Google)",
+    "DOMAIN-SUFFIX,huggingface.co,AI (Except Google)",
+    "DOMAIN-SUFFIX,hf.co,AI (Except Google)",
+    "DOMAIN-SUFFIX,cursor.com,AI (Except Google)",
+    "DOMAIN-SUFFIX,cursor.sh,AI (Except Google)",
+    "DOMAIN,copilot.microsoft.com,AI (Except Google)",
+    "DOMAIN-SUFFIX,githubcopilot.com,AI (Except Google)",
+    "DOMAIN-SUFFIX,x.ai,AI (Except Google)",
+    "DOMAIN-SUFFIX,grok.com,AI (Except Google)",
 
     // 8. 学术与文献（Z-Lib 必走代理，中文直连，外文期刊走 Academic Web 默认直连）
     "DOMAIN-SUFFIX,z-library.sk,Everything Else",
