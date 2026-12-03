@@ -50,9 +50,9 @@ function main(config) {
 
   var groups = [];
 
-  var mainProxies = ["Lowest Ping Auto", "Global Fallback"];
+  var mainProxies = ["⚡ Lowest Ping Auto", "Global Fallback"];
   if (jpSafeNodes.length > 0) {
-    mainProxies.push("🇯🇵⚡ Lowest Ping Auto JP", "Japan Fallback");
+    mainProxies.push("🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback");
   }
   mainProxies = mainProxies.concat(validNodes).concat(["DIRECT"]);
 
@@ -64,7 +64,7 @@ function main(config) {
 
   var aiProxies = [];
   if (jpSafeNodes.length > 0) {
-    aiProxies.push("🇯🇵⚡ Lowest Ping Auto JP", "Japan Fallback");
+    aiProxies.push("🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback");
     aiProxies = aiProxies.concat(jpSafeNodes);
   }
   aiProxies = aiProxies.concat(aiSafeNodes.filter(function (n) { return jpSafeNodes.indexOf(n) === -1; }));
@@ -77,7 +77,7 @@ function main(config) {
   });
 
   var googleJpProxies = jpSafeNodes.length > 0
-    ? ["🇯🇵⚡ Lowest Ping Auto JP", "Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
+    ? ["🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
     : ["Everything Else"];
 
   groups.push({
@@ -87,8 +87,8 @@ function main(config) {
   });
 
   var mediaProxies = lowMultNodes.length > 0
-    ? ["Low-Cost Auto"].concat(lowMultNodes).concat(["Everything Else", "Lowest Ping Auto"]).concat(safeNodes.filter(function (n) { return lowMultNodes.indexOf(n) === -1; }))
-    : ["Everything Else", "Lowest Ping Auto"].concat(safeNodes);
+    ? ["💰 Low-Cost Auto"].concat(lowMultNodes).concat(["Everything Else", "⚡ Lowest Ping Auto"]).concat(safeNodes.filter(function (n) { return lowMultNodes.indexOf(n) === -1; }))
+    : ["Everything Else", "⚡ Lowest Ping Auto"].concat(safeNodes);
 
   groups.push({
     name: "Media (Except YouTube)",
@@ -97,7 +97,7 @@ function main(config) {
   });
 
   var firefoxJpProxies = jpSafeNodes.length > 0
-    ? ["🇯🇵⚡ Lowest Ping Auto JP", "Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
+    ? ["🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
     : ["Everything Else"];
 
   groups.push({
@@ -134,7 +134,7 @@ function main(config) {
 
   if (jpSafeNodes.length > 0) {
     groups.push({
-      name: "Japan Fallback",
+      name: "🇯🇵 Japan Fallback",
       type: "fallback",
       url: "https://www.gstatic.com/generate_204",
       interval: 300,
@@ -144,7 +144,7 @@ function main(config) {
   }
 
   groups.push({
-    name: "Lowest Ping Auto",
+    name: "⚡ Lowest Ping Auto",
     type: "url-test",
     url: "https://www.gstatic.com/generate_204",
     interval: 600,
@@ -167,7 +167,7 @@ function main(config) {
 
   if (lowMultNodes.length > 0) {
     groups.push({
-      name: "Low-Cost Auto",
+      name: "💰 Low-Cost Auto",
       type: "url-test",
       url: "https://www.gstatic.com/generate_204",
       interval: 600,
