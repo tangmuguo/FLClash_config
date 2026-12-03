@@ -1,6 +1,6 @@
 # FlClash 全局智能分流覆写配置
 
-适用于 **FlClash (Windows & Android)** 的跨机场通用 JavaScript 覆写脚本，按个人日常高频场景（日区 Google 账号、日区 Firefox 服务、非 Google AI 工具、韩国 Bybit、低倍率流媒体、高校/学术文献、Tailscale 共存）定制，**每次同步订阅自动动态分拣节点，换机器或换协议无需改脚本**。
+适用于 **FlClash (Windows & Android)** 的跨机场通用 JavaScript 覆写脚本，按个人日常高频场景（日区 Google 账号、日区 Firefox 服务、非 Google AI 工具、韩国 Bybit、低倍率流媒体与社交平台、高校/学术文献、Tailscale 共存）定制，**每次同步订阅自动动态分拣节点，换机器或换协议无需改脚本**。
 
 ---
 
@@ -25,21 +25,22 @@
 
 | 策略组 | 接管流量 | 推荐日常选择 |
 | :--- | :--- | :--- |
-| `Everything Else` | 除下列专用组及直连外的其余海外流量（GitHub、X、Telegram、Z-Library、Steam 商店等） | `Lowest Ping Auto` 或任意自选节点 |
-| `🇯🇵 AI (Except Google)` | 非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），已自动剔除港俄节点 | `Japan Fallback` 或日/新/美节点 |
-| `🇯🇵 Google JP` | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `Japan Fallback` 或固定单个日本节点 |
-| `🇯🇵 Firefox JP` | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | `Japan Fallback` 或固定单个日本节点 |
+| `Everything Else` | 除下列专用组及直连外的其余海外流量（GitHub、Z-Library、Steam 商店等） | `Lowest Ping Auto` 或任意自选节点 |
+| `🇯🇵 AI (Except Google)` | 非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），已自动剔除港俄节点 | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `Japan Fallback` / 日/新/美节点 |
+| `🇯🇵 Google JP` | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `Japan Fallback` / 固定单个日本节点 |
+| `Media (Except YouTube)` | 除 YouTube 外的海外流媒体与社交平台（Netflix、X、Telegram、Instagram、Discord、Reddit，含 Telegram 专属 IP 段及 Windows 端 Telegram/Discord 进程兜底） | `Low-Cost Auto`（默认，自动走 `0.1x`/`0.2x` 低倍率节点，也可手切 `Lowest Ping Auto`） |
+| `🇯🇵 Firefox JP` | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `Japan Fallback` / 固定单个日本节点 |
 | `🇰🇷 Bybit` | `bybit.com` / `bytick.com` 等 | `🇰🇷 韩国`（无韩国节点机场自动 `REJECT`） |
-| `Media (Except YouTube)` | 除 YouTube 外的海外流媒体（如 Netflix） | `Low-Cost Auto`（自动走 `0.1x`/`0.2x` 低倍率节点） |
 | `Academic Web` | 外文学术期刊库（Nature、RSC、ScienceDirect、Springer、IEEE、Wiley、ACS、arXiv 等） | 校园网保持 `DIRECT`；校外可切 `Everything Else` |
 
-### 2. 后排 4 个底层自动引擎
+### 2. 后排 5 个底层自动引擎（Fallback 在前，Url-Test 在后）
 
 | 策略组 | 类型 | 作用范围 |
 | :--- | :--- | :--- |
-| `Lowest Ping Auto` | `url-test` | 全机场安全节点（排除高倍率）中自动测速选最低延迟 |
 | `Global Fallback` | `fallback` | 全机场安全节点按顺序容灾故障转移 |
 | `Japan Fallback` | `fallback` | 仅在日本安全节点内部容灾（平时锁死首个可用节点不跳 IP，断线才切下一台） |
+| `Lowest Ping Auto` | `url-test` | 全机场安全节点（排除高倍率）中自动测速选最低延迟 |
+| `🇯🇵⚡ Lowest Ping Auto JP` | `url-test` | 仅在日本安全节点中自动测速选最低延迟（`interval 600s`、`tolerance 100ms`，兼顾低延迟与防小幅抖动频繁换 IP） |
 | `Low-Cost Auto` | `url-test` | 仅在 `<1x` 低倍率节点中自动择优 |
 
 ---

@@ -1,5 +1,5 @@
 // FlClash 全局智能分流覆写脚本
-// 覆盖：Google日区(全系)、Firefox日区(Mozilla全系)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率)、Academic Web、Tailscale共存、DNS防污染与Sniffer
+// 覆盖：Google日区(全系)、Firefox日区(Mozilla全系)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、Tailscale共存、DNS防污染与Sniffer
 
 function uniq(arr) {
   var seen = {};
@@ -52,7 +52,7 @@ function main(config) {
 
   var mainProxies = ["Lowest Ping Auto", "Global Fallback"];
   if (jpSafeNodes.length > 0) {
-    mainProxies.push("Japan Fallback");
+    mainProxies.push("🇯🇵⚡ Lowest Ping Auto JP", "Japan Fallback");
   }
   mainProxies = mainProxies.concat(validNodes).concat(["DIRECT"]);
 
@@ -64,7 +64,7 @@ function main(config) {
 
   var aiProxies = [];
   if (jpSafeNodes.length > 0) {
-    aiProxies.push("Japan Fallback");
+    aiProxies.push("🇯🇵⚡ Lowest Ping Auto JP", "Japan Fallback");
     aiProxies = aiProxies.concat(jpSafeNodes);
   }
   aiProxies = aiProxies.concat(aiSafeNodes.filter(function (n) { return jpSafeNodes.indexOf(n) === -1; }));
@@ -77,7 +77,7 @@ function main(config) {
   });
 
   var googleJpProxies = jpSafeNodes.length > 0
-    ? ["Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
+    ? ["🇯🇵⚡ Lowest Ping Auto JP", "Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
     : ["Everything Else"];
 
   groups.push({
@@ -86,8 +86,18 @@ function main(config) {
     proxies: uniq(googleJpProxies)
   });
 
+  var mediaProxies = lowMultNodes.length > 0
+    ? ["Low-Cost Auto"].concat(lowMultNodes).concat(["Everything Else", "Lowest Ping Auto"]).concat(safeNodes.filter(function (n) { return lowMultNodes.indexOf(n) === -1; }))
+    : ["Everything Else", "Lowest Ping Auto"].concat(safeNodes);
+
+  groups.push({
+    name: "Media (Except YouTube)",
+    type: "select",
+    proxies: uniq(mediaProxies)
+  });
+
   var firefoxJpProxies = jpSafeNodes.length > 0
-    ? ["Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
+    ? ["🇯🇵⚡ Lowest Ping Auto JP", "Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
     : ["Everything Else"];
 
   groups.push({
@@ -106,31 +116,11 @@ function main(config) {
     proxies: uniq(bybitProxies)
   });
 
-  var mediaProxies = lowMultNodes.length > 0
-    ? ["Low-Cost Auto"].concat(lowMultNodes).concat(["Everything Else"]).concat(safeNodes.filter(function (n) { return lowMultNodes.indexOf(n) === -1; }))
-    : ["Everything Else", "Lowest Ping Auto"].concat(safeNodes);
-
-  groups.push({
-    name: "Media (Except YouTube)",
-    type: "select",
-    proxies: uniq(mediaProxies)
-  });
-
   var scholarProxies = ["DIRECT", "Everything Else"].concat(jpSafeNodes.slice(0, 5));
   groups.push({
     name: "Academic Web",
     type: "select",
     proxies: uniq(scholarProxies)
-  });
-
-  groups.push({
-    name: "Lowest Ping Auto",
-    type: "url-test",
-    url: "https://www.gstatic.com/generate_204",
-    interval: 600,
-    tolerance: 50,
-    lazy: true,
-    proxies: uniq(safeNodes)
   });
 
   groups.push({
@@ -148,6 +138,28 @@ function main(config) {
       type: "fallback",
       url: "https://www.gstatic.com/generate_204",
       interval: 300,
+      lazy: true,
+      proxies: uniq(jpSafeNodes)
+    });
+  }
+
+  groups.push({
+    name: "Lowest Ping Auto",
+    type: "url-test",
+    url: "https://www.gstatic.com/generate_204",
+    interval: 600,
+    tolerance: 50,
+    lazy: true,
+    proxies: uniq(safeNodes)
+  });
+
+  if (jpSafeNodes.length > 0) {
+    groups.push({
+      name: "🇯🇵⚡ Lowest Ping Auto JP",
+      type: "url-test",
+      url: "https://www.gstatic.com/generate_204",
+      interval: 600,
+      tolerance: 100,
       lazy: true,
       proxies: uniq(jpSafeNodes)
     });
@@ -528,21 +540,56 @@ function main(config) {
     "GEOSITE,microsoft@cn,DIRECT",
     "GEOSITE,steam,Everything Else",
 
-    // 10. 其他海外Media (Except YouTube)组（优先走低倍率节点）
+    // 10. 海外流媒体与社交平台 Media (Except YouTube)（优先走低倍率节点；x.ai / grok.com 留在上方 AI 组）
+    "PROCESS-NAME,Telegram.exe,Media (Except YouTube)",
+    "PROCESS-NAME,Discord.exe,Media (Except YouTube)",
     "GEOSITE,netflix,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,netflix.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,netflix.net,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,nflxvideo.net,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,nflximg.net,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,nflximg.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,nflxext.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,nflxso.net,Media (Except YouTube)",
+    "GEOSITE,twitter,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,x.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,twitter.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,twimg.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,t.co,Media (Except YouTube)",
+    "GEOSITE,telegram,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,t.me,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,telegram.org,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,telegram.me,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,tdesktop.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,telegra.ph,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,telesco.pe,Media (Except YouTube)",
+    "GEOSITE,instagram,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,instagram.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,cdninstagram.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,instagr.am,Media (Except YouTube)",
+    "GEOSITE,discord,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,discord.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,discord.gg,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,discord.media,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,discordapp.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,discordapp.net,Media (Except YouTube)",
+    "GEOSITE,reddit,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,reddit.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,redd.it,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,redditmedia.com,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,redditstatic.com,Media (Except YouTube)",
 
     // 11. 通用海外与国内兜底
     "GEOSITE,github,Everything Else",
-    "GEOSITE,telegram,Everything Else",
-    "GEOSITE,twitter,Everything Else",
     "GEOSITE,geolocation-!cn,Everything Else",
     "GEOSITE,cn,DIRECT",
-    "IP-CIDR,91.108.0.0/16,Everything Else,no-resolve",
-    "IP-CIDR,149.154.160.0/20,Everything Else,no-resolve",
-    "IP-CIDR,185.76.151.0/24,Everything Else,no-resolve",
-    "IP-CIDR6,2001:b28:f23d::/48,Everything Else,no-resolve",
-    "IP-CIDR6,2001:b28:f23f::/48,Everything Else,no-resolve",
-    "IP-CIDR6,2001:67c:4e8::/48,Everything Else,no-resolve",
+    "IP-CIDR,91.108.0.0/16,Media (Except YouTube),no-resolve",
+    "IP-CIDR,149.154.160.0/20,Media (Except YouTube),no-resolve",
+    "IP-CIDR,185.76.151.0/24,Media (Except YouTube),no-resolve",
+    "IP-CIDR6,2001:b28:f23d::/48,Media (Except YouTube),no-resolve",
+    "IP-CIDR6,2001:b28:f23f::/48,Media (Except YouTube),no-resolve",
+    "IP-CIDR6,2001:67c:4e8::/48,Media (Except YouTube),no-resolve",
+    "GEOIP,telegram,Media (Except YouTube),no-resolve",
     "GEOIP,google,🇯🇵 Google JP,no-resolve",
     "GEOIP,CN,DIRECT,no-resolve",
     "MATCH,Everything Else"
