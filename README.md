@@ -7,7 +7,7 @@
 | 文件 | 适用平台 | 平台差异说明 |
 | :--- | :--- | :--- |
 | `FlClash_Override_Windows.js` | Windows 桌面端 | 保留桌面端常用 `.exe` 进程分流、IDM 更新拦截、Windows Update 与 Steam 下载 CDN 直连及系统 Hosts 解析；不覆写 `config.tun`（由客户端原生管理 TUN 路由）；非 Google AI 策略组命名为 `ChatGPT` 并配置 ChatGPT 图标，且移除 `Firefox` 策略组与 Mozilla 分流/DoH 金丝雀配置 |
-| `FlClash_Override_Android.js` | Android 移动端 | 保留 `Firefox` 策略组与 Mozilla 全系分流及 DoH 金丝雀配置；移除所有 `.exe` 进程、IDM、Windows Update 与 Steam 下载 CDN 规则（保留 `GEOSITE,steam` 供手机令牌/商店使用）；关闭 `use-system-hosts` 并补充国产安卓 Wi-Fi 连通性检测域名至 `fake-ip-filter` |
+| `FlClash_Override_Android.js` | Android 移动端 | 保留 `Firefox` 策略组与 Mozilla 全系分流及 DoH 金丝雀配置，并将非 Google AI 组精简为带原生官方图标的 `ChatGPT` 专组（仅接管 OpenAI/ChatGPT 全系含语音 `livekit.cloud` 与 `sora.com`）；移除所有 `.exe` 进程、IDM 与 Windows Update（保留 `steam@cn` / `microsoft@cn` 直连与 `GEOSITE,steam` 代理）；采用省电测速周期（`600s`/`1200s` + `3s` 超时）、收敛 DNS 监听至 `127.0.0.1:1053`、拦截 `+.resolver.arpa` 防浏览器自动升级 DoH、开启 `QUIC (443)` 嗅探与 `GEOIP,CN` 解析兜底；关闭 `use-system-hosts` 并修复补齐 OPPO ColorOS (`+.coloros.com` / `+.allawnos.com` / `+.heytapmobile.com`) 等国产安卓 Wi-Fi 连通性检测域名至 `fake-ip-filter` |
 
 ---
 
@@ -19,9 +19,9 @@
 - **Bybit 防封号保护 (`🇰🇷 Bybit`)**：固定走韩国节点；若当前机场无韩国节点，自动回退 `REJECT` 阻断连接，避免误用受限地区 IP 触发风控。
 - **防更新死锁与 DNS 防污染**：
   - 将机场订阅更新域名置顶直连，防止旧节点失效时无法拉取新节点；
-  - 采用 `Fake-IP` + `#DIRECT` DNS 与全规则 `no-resolve`，消除节点失联时的 DNS 循环依赖死锁；
-  - （仅 Android 版）按 Mozilla 官方金丝雀规范对 `use-application-dns.net` 返回 `NXDOMAIN`（`rcode://name_error`），让 Firefox 自动回退走系统 DNS，避免浏览器内置 DoH 绕过 `Fake-IP` 与校内网/国内分流。
-- **Android 移动端精简适配（仅 Android 版）**：彻底剥离桌面端 `.exe` 进程、IDM、Windows Update 与 Steam 下载 CDN 规则，关闭 `use-system-hosts`，并补充小米/华为/vivo/OPPO Wi-Fi 连通性检测域名到 `fake-ip-filter` 防止误报无网络。
+  - 采用 `Fake-IP` + `#DIRECT` DNS，消除节点失联时的 DNS 循环依赖死锁（Windows 版全 IP 规则保留 `no-resolve`；Android 版仅对 `GEOIP,CN,DIRECT` 开启 `#DIRECT` 国内 DoH 动态解析兜底，避免未入 `geosite:cn` 的长尾国内域名误走代理）；
+  - （仅 Android 版）按 Mozilla 官方金丝雀规范对 `use-application-dns.net` 返回 `NXDOMAIN`（`rcode://name_error`），并同步拦截 `+.resolver.arpa`（RFC 9462 DDR），避免浏览器内置或自动升级 DoH 绕过 `Fake-IP` 与校内网/国内分流。
+- **Android 移动端精简与省电适配（仅 Android 版）**：彻底剥离桌面端 `.exe` 进程、IDM 与 Windows Update，关闭 `use-system-hosts`；拉长后台测速间隔至 `600s`（Fallback）/ `1200s`（Url-Test）并配 `3000ms` 超时以降低息屏 5G 唤醒耗电；收敛 DNS 监听至 `127.0.0.1:1053`、开启 `QUIC (443)` 嗅探，并修复补齐 OPPO ColorOS / 小米 / 华为 / vivo Wi-Fi 连通性检测域名到 `fake-ip-filter` 防止误报无网络。
 - **零广告拦截规则**：不加入激进 `REJECT` 广告规则，避免误杀微信小程序、闲鱼、网课视频流。
 
 ---
@@ -33,9 +33,9 @@
 | 策略组 | 接管流量 | 推荐日常选择 |
 | :--- | :--- | :--- |
 | `Everything Else` | 除下列专用组及直连外的其余海外流量（GitHub、Z-Library、Steam 商店等） | `⚡ Lowest Ping Auto` 或任意自选节点 |
-| `ChatGPT`（Windows）/ `AI (Except Google)`（Android） | 非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），已自动剔除港俄节点；Windows 端附带 ChatGPT 策略组图标 | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 日/新/美节点 |
+| `ChatGPT` | 双端均附带原生 ChatGPT 策略组图标并自动剔除港俄节点；Windows 端接管非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），Android 端精简为仅接管 OpenAI/ChatGPT 全系（含语音 `livekit.cloud` 与 `sora.com`） | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 日/新/美节点 |
 | `🇯🇵 Google JP` | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 固定单个日本节点 |
-| `Media (Except YouTube)` | 除 YouTube 外的海外流媒体与社交平台（Netflix、X、Telegram、Instagram、Discord、Reddit，含 Telegram 专属 IP 段及 Windows 端 Telegram/Discord 进程兜底） | `💰 Low-Cost Auto`（默认，自动走 `0.1x`/`0.2x` 低倍率节点，也可手切 `⚡ Lowest Ping Auto`） |
+| `Media (Except YouTube)` | 除 YouTube 外的海外流媒体与社交平台（Netflix、X、Telegram、Instagram、Discord、Reddit，含 Telegram 专属 IP 段、Android 端 Instagram `fbcdn.net` 视频流 CDN 及 Windows 端 Telegram/Discord 进程兜底） | `💰 Low-Cost Auto`（默认，自动走 `0.1x`/`0.2x` 低倍率节点，也可手切 `⚡ Lowest Ping Auto`） |
 | `Firefox`（仅 Android 版） | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | 默认 `DIRECT`（直连更稳且减少触发 Fastly 验证）；必要时可手切 `Everything Else` 或日区节点 |
 | `🇰🇷 Bybit` | `bybit.com` / `bytick.com` 等 | `🇰🇷 韩国`（无韩国节点机场自动 `REJECT`） |
 | `Academic Web` | 外文学术期刊库（Nature、RSC、ScienceDirect、Springer、IEEE、Wiley、ACS、arXiv 等） | 校园网保持 `DIRECT`；校外可切 `Everything Else` |
@@ -44,11 +44,11 @@
 
 | 策略组 | 类型 | 作用范围 |
 | :--- | :--- | :--- |
-| `Global Fallback` | `fallback` | 全机场安全节点按顺序容灾故障转移 |
-| `🇯🇵 Japan Fallback` | `fallback` | 仅在日本安全节点内部容灾（平时锁死首个可用节点不跳 IP，断线才切下一台） |
-| `⚡ Lowest Ping Auto` | `url-test` | 全机场安全节点（排除高倍率）中自动测速选最低延迟 |
-| `🇯🇵⚡ Lowest Ping Auto JP` | `url-test` | 仅在日本安全节点中自动测速选最低延迟（`interval 600s`、`tolerance 100ms`，兼顾低延迟与防小幅抖动频繁换 IP） |
-| `💰 Low-Cost Auto` | `url-test` | 仅在 `<1x` 低倍率节点中自动择优 |
+| `Global Fallback` | `fallback` | 全机场安全节点按顺序容灾故障转移（Windows `300s` / Android 省电 `600s`、`timeout 3000ms`） |
+| `🇯🇵 Japan Fallback` | `fallback` | 仅在日本安全节点内部容灾（平时锁死首个可用节点不跳 IP，断线才切下一台；Windows `300s` / Android `600s`、`timeout 3000ms`） |
+| `⚡ Lowest Ping Auto` | `url-test` | 全机场安全节点（排除高倍率）中自动测速选最低延迟（Windows `600s` / Android 省电 `1200s`、`timeout 3000ms`） |
+| `🇯🇵⚡ Lowest Ping Auto JP` | `url-test` | 仅在日本安全节点中自动测速选最低延迟（Windows `600s` / Android `1200s`、`timeout 3000ms`、`tolerance 100ms`，兼顾低延迟与防小幅抖动频繁换 IP） |
+| `💰 Low-Cost Auto` | `url-test` | 仅在 `<1x` 低倍率节点中自动择优（Windows `600s` / Android `1200s`、`timeout 3000ms`） |
 
 ---
 

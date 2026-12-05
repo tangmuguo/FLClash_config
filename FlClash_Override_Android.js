@@ -1,5 +1,5 @@
 // FlClash 全局智能分流覆写脚本 (Android 移动端)
-// 覆盖：Google日区(全系)、Firefox(Mozilla全系默认直连)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、移动端DNS防污染与Sniffer
+// 覆盖：Google日区(全系，含Gemini/Antigravity)、Firefox(Mozilla全系默认直连)、ChatGPT专区(去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、移动端DNS防污染与Sniffer
 
 function uniq(arr) {
   var seen = {};
@@ -71,8 +71,9 @@ function main(config) {
   aiProxies.push("Everything Else");
 
   groups.push({
-    name: "AI (Except Google)",
+    name: "ChatGPT",
     type: "select",
+    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png",
     proxies: uniq(aiProxies)
   });
 
@@ -128,7 +129,8 @@ function main(config) {
     name: "Global Fallback",
     type: "fallback",
     url: "https://www.gstatic.com/generate_204",
-    interval: 300,
+    interval: 600,
+    timeout: 3000,
     lazy: true,
     proxies: uniq(safeNodes)
   });
@@ -138,7 +140,8 @@ function main(config) {
       name: "🇯🇵 Japan Fallback",
       type: "fallback",
       url: "https://www.gstatic.com/generate_204",
-      interval: 300,
+      interval: 600,
+      timeout: 3000,
       lazy: true,
       proxies: uniq(jpSafeNodes)
     });
@@ -148,7 +151,8 @@ function main(config) {
     name: "⚡ Lowest Ping Auto",
     type: "url-test",
     url: "https://www.gstatic.com/generate_204",
-    interval: 600,
+    interval: 1200,
+    timeout: 3000,
     tolerance: 50,
     lazy: true,
     proxies: uniq(safeNodes)
@@ -159,7 +163,8 @@ function main(config) {
       name: "🇯🇵⚡ Lowest Ping Auto JP",
       type: "url-test",
       url: "https://www.gstatic.com/generate_204",
-      interval: 600,
+      interval: 1200,
+      timeout: 3000,
       tolerance: 100,
       lazy: true,
       proxies: uniq(jpSafeNodes)
@@ -171,7 +176,8 @@ function main(config) {
       name: "💰 Low-Cost Auto",
       type: "url-test",
       url: "https://www.gstatic.com/generate_204",
-      interval: 600,
+      interval: 1200,
+      timeout: 3000,
       tolerance: 80,
       lazy: true,
       proxies: uniq(lowMultNodes)
@@ -180,10 +186,10 @@ function main(config) {
 
   config["proxy-groups"] = groups;
 
-  // DNS 防泄漏与防污染重构（Android 移动端：Fake-IP + #DIRECT 防死锁，补充国产安卓 Wi-Fi 连通性检测域名）
+  // DNS 防泄漏与防污染重构（Android 移动端：Fake-IP + #DIRECT 防死锁，收敛本地监听，补充 OPPO ColorOS 与主流国产安卓 Wi-Fi 连通性检测域名）
   config.dns = {
     enable: true,
-    listen: "0.0.0.0:1053",
+    listen: "127.0.0.1:1053",
     "prefer-h3": false,
     ipv6: false,
     "use-hosts": false,
@@ -210,10 +216,13 @@ function main(config) {
       "+.music.163.com",
       "+.126.net",
       "+.use-application-dns.net",
+      "+.resolver.arpa",
       "connect.rom.miui.com",
       "connectivitycheck.platform.hicloud.com",
       "wifi.vivo.com.cn",
-      "conn*.coloros.com"
+      "+.coloros.com",
+      "+.allawnos.com",
+      "+.heytapmobile.com"
     ],
     "default-nameserver": [
       "223.5.5.5",
@@ -240,6 +249,7 @@ function main(config) {
     ],
     "nameserver-policy": {
       "+.use-application-dns.net": "rcode://name_error",
+      "+.resolver.arpa": "rcode://name_error",
       "+.ustb.edu.cn": ["system", "https://doh.pub/dns-query#DIRECT"],
       "+.ustb.cn": ["system", "https://doh.pub/dns-query#DIRECT"],
       "geosite:private": "system",
@@ -247,11 +257,21 @@ function main(config) {
         "https://doh.pub/dns-query#DIRECT",
         "https://dns.alidns.com/dns-query#DIRECT",
         "system"
+      ],
+      "geosite:steam@cn": [
+        "https://doh.pub/dns-query#DIRECT",
+        "https://dns.alidns.com/dns-query#DIRECT",
+        "system"
+      ],
+      "geosite:microsoft@cn": [
+        "https://doh.pub/dns-query#DIRECT",
+        "https://dns.alidns.com/dns-query#DIRECT",
+        "system"
       ]
     }
   };
 
-  // 域名嗅探（仅嗅探标准 80/443，避开 Hysteria2 的 8443 等非标端口）
+  // 域名嗅探（仅嗅探标准 80/443 及 QUIC 443，避开 Hysteria2 的 8443 等非标端口）
   config.sniffer = {
     enable: true,
     "force-dns-mapping": true,
@@ -264,11 +284,15 @@ function main(config) {
       },
       TLS: {
         ports: [443]
+      },
+      QUIC: {
+        ports: [443]
       }
     },
     "skip-domain": [
       "Mijia Cloud",
-      "+.ustb.edu.cn"
+      "+.ustb.edu.cn",
+      "+.ustb.cn"
     ]
   };
 
@@ -300,7 +324,9 @@ function main(config) {
     // 3. 国产大模型直连
     "GEOSITE,deepseek,DIRECT",
     "DOMAIN-SUFFIX,deepseek.com,DIRECT",
+    "DOMAIN-SUFFIX,qianwen.com,DIRECT",
     "DOMAIN-SUFFIX,qianwenai.com,DIRECT",
+    "DOMAIN-SUFFIX,kimi.com,DIRECT",
     "DOMAIN-SUFFIX,moonshot.cn,DIRECT",
     "DOMAIN-SUFFIX,doubao.com,DIRECT",
 
@@ -369,25 +395,14 @@ function main(config) {
     "DOMAIN-SUFFIX,getpocket.com,Firefox",
     "GEOSITE,mozilla,Firefox",
 
-    // 6. AI 专区组（非 Google 系 AI，自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
-    "GEOSITE,openai,AI (Except Google)",
-    "GEOSITE,anthropic,AI (Except Google)",
-    "GEOSITE,perplexity,AI (Except Google)",
-    "DOMAIN-SUFFIX,chatgpt.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,openai.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,oaistatic.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,oaiusercontent.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,claude.ai,AI (Except Google)",
-    "DOMAIN-SUFFIX,anthropic.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,openrouter.ai,AI (Except Google)",
-    "DOMAIN-SUFFIX,huggingface.co,AI (Except Google)",
-    "DOMAIN-SUFFIX,hf.co,AI (Except Google)",
-    "DOMAIN-SUFFIX,cursor.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,cursor.sh,AI (Except Google)",
-    "DOMAIN,copilot.microsoft.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,githubcopilot.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,x.ai,AI (Except Google)",
-    "DOMAIN-SUFFIX,grok.com,AI (Except Google)",
+    // 6. ChatGPT 专区组（自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
+    "GEOSITE,openai,ChatGPT",
+    "DOMAIN-SUFFIX,chatgpt.com,ChatGPT",
+    "DOMAIN-SUFFIX,openai.com,ChatGPT",
+    "DOMAIN-SUFFIX,oaistatic.com,ChatGPT",
+    "DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT",
+    "DOMAIN-SUFFIX,livekit.cloud,ChatGPT",
+    "DOMAIN-SUFFIX,sora.com,ChatGPT",
 
     // 7. 学术与文献（Z-Lib 必走代理，中文直连，外文期刊走 Academic Web 默认直连）
     "DOMAIN-SUFFIX,z-library.sk,Everything Else",
@@ -426,6 +441,7 @@ function main(config) {
     "GEOSITE,category-scholar-!cn,Academic Web",
 
     // 8. 高频国内非 .cn 域名直连与 Steam 移动商店/令牌代理
+    "GEOSITE,steam@cn,DIRECT",
     "GEOSITE,category-games@cn,DIRECT",
     "DOMAIN-SUFFIX,gewulab.com,DIRECT",
     "DOMAIN-SUFFIX,chaoxing.com,DIRECT",
@@ -444,9 +460,10 @@ function main(config) {
     "DOMAIN-SUFFIX,doh.pub,DIRECT",
     "DOMAIN-SUFFIX,alidns.com,DIRECT",
     "GEOSITE,bilibili,DIRECT",
+    "GEOSITE,microsoft@cn,DIRECT",
     "GEOSITE,steam,Everything Else",
 
-    // 9. 海外流媒体与社交平台 Media (Except YouTube)（优先走低倍率节点；x.ai / grok.com 留在上方 AI 组）
+    // 9. 海外流媒体与社交平台 Media (Except YouTube)（优先走低倍率节点）
     "GEOSITE,netflix,Media (Except YouTube)",
     "DOMAIN-SUFFIX,netflix.com,Media (Except YouTube)",
     "DOMAIN-SUFFIX,netflix.net,Media (Except YouTube)",
@@ -471,6 +488,7 @@ function main(config) {
     "DOMAIN-SUFFIX,instagram.com,Media (Except YouTube)",
     "DOMAIN-SUFFIX,cdninstagram.com,Media (Except YouTube)",
     "DOMAIN-SUFFIX,instagr.am,Media (Except YouTube)",
+    "DOMAIN-SUFFIX,fbcdn.net,Media (Except YouTube)",
     "GEOSITE,discord,Media (Except YouTube)",
     "DOMAIN-SUFFIX,discord.com,Media (Except YouTube)",
     "DOMAIN-SUFFIX,discord.gg,Media (Except YouTube)",
@@ -495,7 +513,7 @@ function main(config) {
     "IP-CIDR6,2001:67c:4e8::/48,Media (Except YouTube),no-resolve",
     "GEOIP,telegram,Media (Except YouTube),no-resolve",
     "GEOIP,google,🇯🇵 Google JP,no-resolve",
-    "GEOIP,CN,DIRECT,no-resolve",
+    "GEOIP,CN,DIRECT",
     "MATCH,Everything Else"
   ];
 
