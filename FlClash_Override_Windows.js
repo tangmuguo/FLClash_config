@@ -1,5 +1,5 @@
 // FlClash 全局智能分流覆写脚本 (Windows 桌面端)
-// 覆盖：Google日区(全系)、Firefox(Mozilla全系默认直连)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、桌面进程直连、DNS防污染与Sniffer
+// 覆盖：Google日区(全系)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、桌面进程直连、DNS防污染与Sniffer
 
 function uniq(arr) {
   var seen = {};
@@ -94,17 +94,6 @@ function main(config) {
     name: "Media (Except YouTube)",
     type: "select",
     proxies: uniq(mediaProxies)
-  });
-
-  var firefoxProxies = ["DIRECT", "Everything Else"];
-  if (jpSafeNodes.length > 0) {
-    firefoxProxies = firefoxProxies.concat(["🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback"]).concat(jpSafeNodes);
-  }
-
-  groups.push({
-    name: "Firefox",
-    type: "select",
-    proxies: uniq(firefoxProxies)
   });
 
   var bybitProxies = krSafeNodes.length > 0
@@ -213,8 +202,7 @@ function main(config) {
       "+.pool.ntp.org",
       "+.music.163.com",
       "+.126.net",
-      "+.srv.nintendo.net",
-      "+.use-application-dns.net"
+      "+.srv.nintendo.net"
     ],
     "default-nameserver": [
       "223.5.5.5",
@@ -240,7 +228,6 @@ function main(config) {
       "223.5.5.5#DIRECT"
     ],
     "nameserver-policy": {
-      "+.use-application-dns.net": "rcode://name_error",
       "+.ustb.edu.cn": ["system", "https://doh.pub/dns-query#DIRECT"],
       "+.ustb.cn": ["system", "https://doh.pub/dns-query#DIRECT"],
       "geosite:private": "system",
@@ -289,7 +276,7 @@ function main(config) {
     ]
   };
 
-  // 全局有序分流规则（无广告拦截，本地回环置顶防进程误伤，Google 全系锁定日区，Mozilla/Firefox 默认直连）
+  // 全局有序分流规则（无广告拦截，本地回环置顶防进程误伤，Google 全系锁定日区）
   config.rules = [
     // 0. 阻止 IDM 自动更新与联网检查
     "DOMAIN-SUFFIX,internetdownloadmanager.com,REJECT",
@@ -398,21 +385,7 @@ function main(config) {
     "DOMAIN-SUFFIX,bytick.com,🇰🇷 Bybit",
     "DOMAIN-SUFFIX,bycsi.com,🇰🇷 Bybit",
 
-    // 6. Mozilla / Firefox 官方生态（默认直连，避免共享代理 IP 触发 Fastly 验证与 TLS 断连，必要时可手切代理）
-    "DOMAIN-SUFFIX,firefox.com,Firefox",
-    "DOMAIN-SUFFIX,mozilla.org,Firefox",
-    "DOMAIN-SUFFIX,mozilla.com,Firefox",
-    "DOMAIN-SUFFIX,mozilla.net,Firefox",
-    "DOMAIN-SUFFIX,firefoxusercontent.com,Firefox",
-    "DOMAIN-SUFFIX,mozgcp.net,Firefox",
-    "DOMAIN-SUFFIX,mozaws.net,Firefox",
-    "DOMAIN-SUFFIX,mozit.cloud,Firefox",
-    "DOMAIN-SUFFIX,mozmail.com,Firefox",
-    "DOMAIN-SUFFIX,mozilla.ai,Firefox",
-    "DOMAIN-SUFFIX,getpocket.com,Firefox",
-    "GEOSITE,mozilla,Firefox",
-
-    // 7. AI 专区组（非 Google 系 AI，自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
+    // 6. AI 专区组（非 Google 系 AI，自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
     "PROCESS-NAME,ChatGPT.exe,AI (Except Google)",
     "PROCESS-NAME,codex.exe,AI (Except Google)",
     "PROCESS-NAME,codex-code-mode-host.exe,AI (Except Google)",
@@ -435,7 +408,7 @@ function main(config) {
     "DOMAIN-SUFFIX,x.ai,AI (Except Google)",
     "DOMAIN-SUFFIX,grok.com,AI (Except Google)",
 
-    // 8. 学术与文献（Z-Lib 必走代理，中文直连，外文期刊走 Academic Web 默认直连）
+    // 7. 学术与文献（Z-Lib 必走代理，中文直连，外文期刊走 Academic Web 默认直连）
     "DOMAIN-SUFFIX,z-library.sk,Everything Else",
     "DOMAIN-SUFFIX,1lib.sk,Everything Else",
     "DOMAIN-SUFFIX,singlelogin.re,Everything Else",
@@ -472,7 +445,7 @@ function main(config) {
     "DOMAIN-SUFFIX,researchgate.net,Academic Web",
     "GEOSITE,category-scholar-!cn,Academic Web",
 
-    // 9. 游戏下载 CDN / Windows 更新 / 高频国内非 .cn 域名直连
+    // 8. 游戏下载 CDN / Windows 更新 / 高频国内非 .cn 域名直连
     "GEOSITE,steam@cn,DIRECT",
     "GEOSITE,category-games@cn,DIRECT",
     "DOMAIN-SUFFIX,steamserver.net,DIRECT",
@@ -503,7 +476,7 @@ function main(config) {
     "GEOSITE,microsoft@cn,DIRECT",
     "GEOSITE,steam,Everything Else",
 
-    // 10. 海外流媒体与社交平台 Media (Except YouTube)（优先走低倍率节点；x.ai / grok.com 留在上方 AI 组）
+    // 9. 海外流媒体与社交平台 Media (Except YouTube)（优先走低倍率节点；x.ai / grok.com 留在上方 AI 组）
     "PROCESS-NAME,Telegram.exe,Media (Except YouTube)",
     "PROCESS-NAME,Discord.exe,Media (Except YouTube)",
     "GEOSITE,netflix,Media (Except YouTube)",
@@ -542,7 +515,7 @@ function main(config) {
     "DOMAIN-SUFFIX,redditmedia.com,Media (Except YouTube)",
     "DOMAIN-SUFFIX,redditstatic.com,Media (Except YouTube)",
 
-    // 11. 通用海外与国内兜底
+    // 10. 通用海外与国内兜底
     "GEOSITE,github,Everything Else",
     "GEOSITE,geolocation-!cn,Everything Else",
     "GEOSITE,cn,DIRECT",

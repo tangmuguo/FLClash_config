@@ -1,13 +1,13 @@
 # FlClash 全局智能分流覆写配置
 
-适用于 **FlClash (Windows & Android)** 的跨机场通用 JavaScript 覆写脚本，按平台拆分为两个完全独立的脚本文件，覆盖个人日常高频场景（日区 Google 账号、Firefox 服务默认直连、非 Google AI 工具、韩国 Bybit、低倍率流媒体与社交平台、高校/学术文献），**每次同步订阅自动动态分拣节点，换机器或换协议无需改脚本**。
+适用于 **FlClash (Windows & Android)** 的跨机场通用 JavaScript 覆写脚本，按平台拆分为两个完全独立的脚本文件，覆盖个人日常高频场景（日区 Google 账号、Android 端 Firefox 默认直连、非 Google AI 工具、韩国 Bybit、低倍率流媒体与社交平台、高校/学术文献），**每次同步订阅自动动态分拣节点，换机器或换协议无需改脚本**。
 
 ## 脚本文件说明
 
 | 文件 | 适用平台 | 平台差异说明 |
 | :--- | :--- | :--- |
-| `FlClash_Override_Windows.js` | Windows 桌面端 | 保留桌面端常用 `.exe` 进程分流、IDM 更新拦截、Windows Update 与 Steam 下载 CDN 直连及系统 Hosts 解析；不覆写 `config.tun`，由 FlClash 客户端原生管理 TUN 路由 |
-| `FlClash_Override_Android.js` | Android 移动端 | 保持相同策略组结构；移除所有 `.exe` 进程、IDM、Windows Update 与 Steam 下载 CDN 规则（保留 `GEOSITE,steam` 供手机令牌/商店使用）；关闭 `use-system-hosts` 并补充国产安卓 Wi-Fi 连通性检测域名至 `fake-ip-filter` |
+| `FlClash_Override_Windows.js` | Windows 桌面端 | 保留桌面端常用 `.exe` 进程分流、IDM 更新拦截、Windows Update 与 Steam 下载 CDN 直连及系统 Hosts 解析；不覆写 `config.tun`（由客户端原生管理 TUN 路由），且移除 `Firefox` 策略组与 Mozilla 分流/DoH 金丝雀配置 |
+| `FlClash_Override_Android.js` | Android 移动端 | 保留 `Firefox` 策略组与 Mozilla 全系分流及 DoH 金丝雀配置；移除所有 `.exe` 进程、IDM、Windows Update 与 Steam 下载 CDN 规则（保留 `GEOSITE,steam` 供手机令牌/商店使用）；关闭 `use-system-hosts` 并补充国产安卓 Wi-Fi 连通性检测域名至 `fake-ip-filter` |
 
 ---
 
@@ -15,12 +15,12 @@
 
 - **动态兼容多机场与节点变更**：不写死节点名与协议参数，自动识别并保留 AnyTLS / Hysteria2 / VLESS / Trojan 等协议；自动剔除流量/到期信息节点及高倍率节点（如 `*8`、`5倍消耗`）。
 - **日区 Google 全系锁定 (`🇯🇵 Google JP`)**：将 Google 搜索/账号/Play/Pay、Gmail、Google 学术、YouTube、Gemini、Antigravity 全部统一锁定日本节点，防止账号归属地漂移或支付风控。
-- **Firefox 全系独立分流 (`Firefox`)**：将 Mozilla / Firefox 账号同步 (Sync)、插件商店 (Add-ons)、Relay 隐私邮箱、浏览器自动更新 CDN、MDN 及底层 `mozgcp` / `mozaws` 云后端独立成组，**默认直连 (`DIRECT`)** 以避免共享代理 IP 触发 Fastly 人机验证或 TLS 断连，需要时可手动切换代理。
+- **Firefox 全系独立分流 (`Firefox`，仅 Android 版)**：将 Mozilla / Firefox 账号同步 (Sync)、插件商店 (Add-ons)、Relay 隐私邮箱、浏览器自动更新 CDN、MDN 及底层 `mozgcp` / `mozaws` 云后端独立成组，**默认直连 (`DIRECT`)** 以避免共享代理 IP 触发 Fastly 人机验证或 TLS 断连，需要时可手动切换代理。
 - **Bybit 防封号保护 (`🇰🇷 Bybit`)**：固定走韩国节点；若当前机场无韩国节点，自动回退 `REJECT` 阻断连接，避免误用受限地区 IP 触发风控。
 - **防更新死锁与 DNS 防污染**：
   - 将机场订阅更新域名置顶直连，防止旧节点失效时无法拉取新节点；
   - 采用 `Fake-IP` + `#DIRECT` DNS 与全规则 `no-resolve`，消除节点失联时的 DNS 循环依赖死锁；
-  - 按 Mozilla 官方金丝雀规范对 `use-application-dns.net` 返回 `NXDOMAIN`（`rcode://name_error`），让 Firefox 自动回退走系统 DNS，避免浏览器内置 DoH 绕过 `Fake-IP` 与校内网/国内分流。
+  - （仅 Android 版）按 Mozilla 官方金丝雀规范对 `use-application-dns.net` 返回 `NXDOMAIN`（`rcode://name_error`），让 Firefox 自动回退走系统 DNS，避免浏览器内置 DoH 绕过 `Fake-IP` 与校内网/国内分流。
 - **Android 移动端精简适配（仅 Android 版）**：彻底剥离桌面端 `.exe` 进程、IDM、Windows Update 与 Steam 下载 CDN 规则，关闭 `use-system-hosts`，并补充小米/华为/vivo/OPPO Wi-Fi 连通性检测域名到 `fake-ip-filter` 防止误报无网络。
 - **零广告拦截规则**：不加入激进 `REJECT` 广告规则，避免误杀微信小程序、闲鱼、网课视频流。
 
@@ -28,7 +28,7 @@
 
 ## 策略组结构说明
 
-### 1. 前排 7 个业务分流组（均为手动单选 `select`，互不重叠）
+### 1. 前排业务分流组（Windows 6 个 / Android 7 个，均为手动单选 `select`，互不重叠）
 
 | 策略组 | 接管流量 | 推荐日常选择 |
 | :--- | :--- | :--- |
@@ -36,7 +36,7 @@
 | `AI (Except Google)` | 非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），已自动剔除港俄节点 | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 日/新/美节点 |
 | `🇯🇵 Google JP` | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 固定单个日本节点 |
 | `Media (Except YouTube)` | 除 YouTube 外的海外流媒体与社交平台（Netflix、X、Telegram、Instagram、Discord、Reddit，含 Telegram 专属 IP 段及 Windows 端 Telegram/Discord 进程兜底） | `💰 Low-Cost Auto`（默认，自动走 `0.1x`/`0.2x` 低倍率节点，也可手切 `⚡ Lowest Ping Auto`） |
-| `Firefox` | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | 默认 `DIRECT`（直连更稳且减少触发 Fastly 验证）；必要时可手切 `Everything Else` 或日区节点 |
+| `Firefox`（仅 Android 版） | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | 默认 `DIRECT`（直连更稳且减少触发 Fastly 验证）；必要时可手切 `Everything Else` 或日区节点 |
 | `🇰🇷 Bybit` | `bybit.com` / `bytick.com` 等 | `🇰🇷 韩国`（无韩国节点机场自动 `REJECT`） |
 | `Academic Web` | 外文学术期刊库（Nature、RSC、ScienceDirect、Springer、IEEE、Wiley、ACS、arXiv 等） | 校园网保持 `DIRECT`；校外可切 `Everything Else` |
 
