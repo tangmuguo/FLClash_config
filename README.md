@@ -1,12 +1,12 @@
 # FlClash 全局智能分流覆写配置
 
-适用于 **FlClash (Windows & Android)** 的跨机场通用 JavaScript 覆写脚本，按平台拆分为两个完全独立的脚本文件，覆盖个人日常高频场景（日区 Google 账号、Android 端 Firefox 默认直连、非 Google AI 工具、韩国 Bybit、低倍率流媒体与社交平台、高校/学术文献），**每次同步订阅自动动态分拣节点，换机器或换协议无需改脚本**。
+适用于 **FlClash (Windows & Android)** 的跨机场通用 JavaScript 覆写脚本，按平台拆分为两个完全独立的脚本文件，覆盖个人日常高频场景（日区 Google 账号、Android 端 Firefox 默认直连、ChatGPT 专区、韩国 Bybit、低倍率流媒体与社交平台、高校/学术文献），**每次同步订阅自动动态分拣节点，换机器或换协议无需改脚本**。
 
 ## 脚本文件说明
 
 | 文件 | 适用平台 | 平台差异说明 |
 | :--- | :--- | :--- |
-| `FlClash_Override_Windows.js` | Windows 桌面端 | 保留桌面端常用 `.exe` 进程分流、IDM 更新拦截、Windows Update 与 Steam 下载 CDN 直连及系统 Hosts 解析；不覆写 `config.tun`（由客户端原生管理 TUN 路由）；非 Google AI 策略组命名为 `ChatGPT` 并配置 ChatGPT 图标，且移除 `Firefox` 策略组与 Mozilla 分流/DoH 金丝雀配置 |
+| `FlClash_Override_Windows.js` | Windows 桌面端 | 保留桌面端常用 `.exe` 进程分流（含微信、QQ、腾讯会议、B站、网盘、远程控制等直连及 ChatGPT/Codex 进程分流）、IDM 更新拦截、Windows Update 与 Steam 下载 CDN 直连及系统 Hosts 解析；不覆写 `config.tun`（由客户端原生管理 TUN 路由）；移除 `Firefox` 策略组与 Mozilla 分流/DoH 金丝雀配置，并将 `ChatGPT` 策略组统一精简为带原生官方图标的 OpenAI/ChatGPT/Codex 专组；采用桌面端测速周期（`300s`/`600s` + `3s` 超时）、收敛 DNS 监听至 `127.0.0.1:1053`、拦截 `+.resolver.arpa` 防浏览器自动升级 DoH、开启 `QUIC (443)` 嗅探与 `GEOIP,CN` 解析兜底 |
 | `FlClash_Override_Android.js` | Android 移动端 | 保留 `Firefox` 策略组与 Mozilla 全系分流及 DoH 金丝雀配置，并将非 Google AI 组精简为带原生官方图标的 `ChatGPT` 专组（仅接管 OpenAI/ChatGPT 全系含语音 `livekit.cloud` 与 `sora.com`）；移除所有 `.exe` 进程、IDM 与 Windows Update（保留 `steam@cn` / `microsoft@cn` 直连与 `GEOSITE,steam` 代理）；采用省电测速周期（`600s`/`1200s` + `3s` 超时）、收敛 DNS 监听至 `127.0.0.1:1053`、拦截 `+.resolver.arpa` 防浏览器自动升级 DoH、开启 `QUIC (443)` 嗅探与 `GEOIP,CN` 解析兜底；关闭 `use-system-hosts` 并修复补齐 OPPO ColorOS (`+.coloros.com` / `+.allawnos.com` / `+.heytapmobile.com`) 等国产安卓 Wi-Fi 连通性检测域名至 `fake-ip-filter` |
 
 ---
@@ -19,8 +19,8 @@
 - **Bybit 防封号保护 (`🇰🇷 Bybit`)**：固定走韩国节点；若当前机场无韩国节点，自动回退 `REJECT` 阻断连接，避免误用受限地区 IP 触发风控。
 - **防更新死锁与 DNS 防污染**：
   - 将机场订阅更新域名置顶直连，防止旧节点失效时无法拉取新节点；
-  - 采用 `Fake-IP` + `#DIRECT` DNS，消除节点失联时的 DNS 循环依赖死锁（Windows 版全 IP 规则保留 `no-resolve`；Android 版仅对 `GEOIP,CN,DIRECT` 开启 `#DIRECT` 国内 DoH 动态解析兜底，避免未入 `geosite:cn` 的长尾国内域名误走代理）；
-  - （仅 Android 版）按 Mozilla 官方金丝雀规范对 `use-application-dns.net` 返回 `NXDOMAIN`（`rcode://name_error`），并同步拦截 `+.resolver.arpa`（RFC 9462 DDR），避免浏览器内置或自动升级 DoH 绕过 `Fake-IP` 与校内网/国内分流。
+  - 采用 `Fake-IP` + `#DIRECT` DNS，消除节点失联时的 DNS 循环依赖死锁（双端均对海外 IP 规则保留 `no-resolve`，仅对 `GEOIP,CN,DIRECT` 开启 `#DIRECT` 国内 DoH 动态解析兜底，避免未入 `geosite:cn` 的长尾国内域名误走代理）；
+  - 双端均拦截 `+.resolver.arpa`（RFC 9462 DDR，返回 `rcode://name_error` 并加入 `fake-ip-filter`）以防 Chrome / Edge 等浏览器自动升级 DoH 绕过 `Fake-IP` 与校内网/国内分流；Android 版额外按 Mozilla 官方金丝雀规范对 `use-application-dns.net` 返回 `NXDOMAIN`。
 - **Android 移动端精简与省电适配（仅 Android 版）**：彻底剥离桌面端 `.exe` 进程、IDM 与 Windows Update，关闭 `use-system-hosts`；拉长后台测速间隔至 `600s`（Fallback）/ `1200s`（Url-Test）并配 `3000ms` 超时以降低息屏 5G 唤醒耗电；收敛 DNS 监听至 `127.0.0.1:1053`、开启 `QUIC (443)` 嗅探，并修复补齐 OPPO ColorOS / 小米 / 华为 / vivo Wi-Fi 连通性检测域名到 `fake-ip-filter` 防止误报无网络。
 - **零广告拦截规则**：不加入激进 `REJECT` 广告规则，避免误杀微信小程序、闲鱼、网课视频流。
 
@@ -32,10 +32,10 @@
 
 | 策略组 | 接管流量 | 推荐日常选择 |
 | :--- | :--- | :--- |
-| `Everything Else` | 除下列专用组及直连外的其余海外流量（GitHub、Z-Library、Steam 商店等） | `⚡ Lowest Ping Auto` 或任意自选节点 |
-| `ChatGPT` | 双端均附带原生 ChatGPT 策略组图标并自动剔除港俄节点；Windows 端接管非 Google 系 AI（ChatGPT、Codex、Claude、OpenRouter、Perplexity、HuggingFace、Cursor、Copilot、Grok），Android 端精简为仅接管 OpenAI/ChatGPT 全系（含语音 `livekit.cloud` 与 `sora.com`） | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 日/新/美节点 |
+| `Everything Else` | 除下列专用组及直连外的其余海外流量（GitHub、Claude/Grok 等未单独成组的海外站点、Z-Library、Steam 商店等） | `⚡ Lowest Ping Auto` 或任意自选节点 |
+| `ChatGPT` | 双端均附带原生 ChatGPT 策略组图标并自动剔除港俄节点，统一精简为仅接管 OpenAI / ChatGPT 全系（含实时语音 `livekit.cloud` 与 `sora.com`，Windows 端额外覆盖 `ChatGPT.exe` 及 `codex*.exe` 桌面进程） | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 日/新/美节点 |
 | `🇯🇵 Google JP` | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 固定单个日本节点 |
-| `Media (Except YouTube)` | 除 YouTube 外的海外流媒体与社交平台（Netflix、X、Telegram、Instagram、Discord、Reddit，含 Telegram 专属 IP 段、Android 端 Instagram `fbcdn.net` 视频流 CDN 及 Windows 端 Telegram/Discord 进程兜底） | `💰 Low-Cost Auto`（默认，自动走 `0.1x`/`0.2x` 低倍率节点，也可手切 `⚡ Lowest Ping Auto`） |
+| `Media (Except YouTube)` | 除 YouTube 外的海外流媒体与社交平台（Netflix、X、Telegram、Instagram、Discord、Reddit，含 Telegram 专属 IP 段、Instagram `fbcdn.net` 视频流 CDN 及 Windows 端 Telegram/Discord 进程兜底） | `💰 Low-Cost Auto`（默认，自动走 `0.1x`/`0.2x` 低倍率节点，也可手切 `⚡ Lowest Ping Auto`） |
 | `Firefox`（仅 Android 版） | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | 默认 `DIRECT`（直连更稳且减少触发 Fastly 验证）；必要时可手切 `Everything Else` 或日区节点 |
 | `🇰🇷 Bybit` | `bybit.com` / `bytick.com` 等 | `🇰🇷 韩国`（无韩国节点机场自动 `REJECT`） |
 | `Academic Web` | 外文学术期刊库（Nature、RSC、ScienceDirect、Springer、IEEE、Wiley、ACS、arXiv 等） | 校园网保持 `DIRECT`；校外可切 `Everything Else` |
