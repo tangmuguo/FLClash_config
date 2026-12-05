@@ -6,8 +6,8 @@
 
 | 文件 | 适用平台 | 平台差异说明 |
 | :--- | :--- | :--- |
-| `FlClash_Override_Windows.js` | Windows 桌面端 | 完整保留桌面端 `.exe` 进程分流、IDM 更新拦截、Windows Update 与 Steam 下载 CDN 直连、系统 Hosts 解析及 **Tailscale TUN / MagicDNS 共存** |
-| `FlClash_Override_Android.js` | Android 移动端 | 保持相同策略组结构；移除所有 `.exe` 进程、IDM、Windows Update、Steam 下载 CDN 与全部 Tailscale / `config.tun` 覆写（保留 `GEOSITE,steam` 供手机令牌/商店使用）；关闭 `use-system-hosts` 并补充国产安卓 Wi-Fi 连通性检测域名至 `fake-ip-filter` |
+| `FlClash_Override_Windows.js` | Windows 桌面端 | 保留桌面端常用 `.exe` 进程分流、IDM 更新拦截、Windows Update 与 Steam 下载 CDN 直连及系统 Hosts 解析；不覆写 `config.tun`，由 FlClash 客户端原生管理 TUN 路由 |
+| `FlClash_Override_Android.js` | Android 移动端 | 保持相同策略组结构；移除所有 `.exe` 进程、IDM、Windows Update 与 Steam 下载 CDN 规则（保留 `GEOSITE,steam` 供手机令牌/商店使用）；关闭 `use-system-hosts` 并补充国产安卓 Wi-Fi 连通性检测域名至 `fake-ip-filter` |
 
 ---
 
@@ -21,8 +21,7 @@
   - 将机场订阅更新域名置顶直连，防止旧节点失效时无法拉取新节点；
   - 采用 `Fake-IP` + `#DIRECT` DNS 与全规则 `no-resolve`，消除节点失联时的 DNS 循环依赖死锁；
   - 按 Mozilla 官方金丝雀规范对 `use-application-dns.net` 返回 `NXDOMAIN`（`rcode://name_error`），让 Firefox 自动回退走系统 DNS，避免浏览器内置 DoH 绕过 `Fake-IP` 与校内网/国内分流。
-- **Tailscale TUN 共存（仅 Windows 版）**：排除 `100.64.0.0/10` / `fd7a:115c:a1e0::/48` 网段与 `Tailscale` 网卡，`+.ts.net` 跳过 Fake-IP 并定向 `100.100.100.100` MagicDNS（只需不在 Tailscale 中开启 Exit Node，即可与 FlClash TUN 同时运行）。
-- **Android 移动端精简适配（仅 Android 版）**：彻底剥离桌面端 `.exe` 进程、IDM、Windows Update 与 Tailscale / `config.tun` 覆写，将 VPN 路由交由 FlClash 客户端原生管理，并补充小米/华为/vivo/OPPO Wi-Fi 连通性检测域名到 `fake-ip-filter` 防止误报无网络。
+- **Android 移动端精简适配（仅 Android 版）**：彻底剥离桌面端 `.exe` 进程、IDM、Windows Update 与 Steam 下载 CDN 规则，关闭 `use-system-hosts`，并补充小米/华为/vivo/OPPO Wi-Fi 连通性检测域名到 `fake-ip-filter` 防止误报无网络。
 - **零广告拦截规则**：不加入激进 `REJECT` 广告规则，避免误杀微信小程序、闲鱼、网课视频流。
 
 ---
@@ -60,7 +59,7 @@
 1. **导入脚本**：打开 FlClash -> **「工具 -> 自定义配置资源 -> 脚本」** -> 点 `+` 导入本仓库的 `FlClash_Override_Windows.js`。
 2. **绑定订阅**：回到 **「配置」** -> 订阅卡片右键 **「扩展」** -> 模式选 **「脚本」** 并勾选 `FlClash_Override_Windows`。
 3. **底层网络开关建议**：
-   - **「工具 -> 进阶配置 -> 网络」**：开启 **虚拟网卡 (TUN)**，栈模式选 **`mixed`**，添加覆写项 **`MTU`** 设为 **`1500`**，开启 **绕过私有路由地址**（不要在此手动覆盖排除路由地址，以免冲掉脚本内置的 Tailscale 网段）。
+   - **「工具 -> 进阶配置 -> 网络」**：开启 **虚拟网卡 (TUN)**，栈模式选 **`mixed`**，添加覆写项 **`MTU`** 设为 **`1500`**，开启 **绕过私有路由地址**。
    - **「工具 -> 进阶配置 -> 常规」**：开启 **查找进程**、**自动关闭连接**，并在 **内核 -> 添加覆写项** 中开启 **`IPv6`**（配合脚本 `dns.ipv6: false` 防止泄漏移动/宽带原生 IPv6）。
    - **「工具 -> 进阶配置 -> DNS」**：保持覆写关闭，直接沿用脚本配置。
    - **「工具 -> 资源」**：开启 **自动更新**，定期同步 GeoIP / GeoSite 数据库。

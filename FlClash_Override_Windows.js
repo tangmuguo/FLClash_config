@@ -1,5 +1,5 @@
 // FlClash 全局智能分流覆写脚本 (Windows 桌面端)
-// 覆盖：Google日区(全系)、Firefox(Mozilla全系默认直连)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、桌面进程直连、Tailscale TUN共存、DNS防污染与Sniffer
+// 覆盖：Google日区(全系)、Firefox(Mozilla全系默认直连)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、桌面进程直连、DNS防污染与Sniffer
 
 function uniq(arr) {
   var seen = {};
@@ -202,9 +202,6 @@ function main(config) {
       "localhost.sec.qq.com",
       "+.msftconnecttest.com",
       "+.msftncsi.com",
-      "+.ts.net",
-      "+.tailscale.com",
-      "+.tailscale.io",
       "+.stun.*.*",
       "+.stun.*.*.*",
       "stun.*.*",
@@ -244,7 +241,6 @@ function main(config) {
     ],
     "nameserver-policy": {
       "+.use-application-dns.net": "rcode://name_error",
-      "+.ts.net": "100.100.100.100",
       "+.ustb.edu.cn": ["system", "https://doh.pub/dns-query#DIRECT"],
       "+.ustb.cn": ["system", "https://doh.pub/dns-query#DIRECT"],
       "geosite:private": "system",
@@ -289,32 +285,9 @@ function main(config) {
     "skip-domain": [
       "Mijia Cloud",
       "+.push.apple.com",
-      "+.ts.net",
-      "+.tailscale.com",
       "+.ustb.edu.cn"
     ]
   };
-
-  // TUN 路由排除（兼容 Tailscale CGNAT 与本地网段）
-  config.tun = config.tun || {};
-  var baseExcludes = Array.isArray(config.tun["route-exclude-address"]) ? config.tun["route-exclude-address"] : [];
-  config.tun["route-exclude-address"] = uniq(baseExcludes.concat([
-    "0.0.0.0/8",
-    "10.0.0.0/8",
-    "100.64.0.0/10",
-    "127.0.0.0/8",
-    "169.254.0.0/16",
-    "172.16.0.0/12",
-    "192.168.0.0/16",
-    "224.0.0.0/4",
-    "255.255.255.255/32",
-    "fc00::/7",
-    "fd7a:115c:a1e0::/48",
-    "fe80::/10",
-    "ff00::/8"
-  ]));
-  var baseExIf = Array.isArray(config.tun["exclude-interface"]) ? config.tun["exclude-interface"] : [];
-  config.tun["exclude-interface"] = uniq(baseExIf.concat(["Tailscale"]));
 
   // 全局有序分流规则（无广告拦截，本地回环置顶防进程误伤，Google 全系锁定日区，Mozilla/Firefox 默认直连）
   config.rules = [
@@ -322,13 +295,11 @@ function main(config) {
     "DOMAIN-SUFFIX,internetdownloadmanager.com,REJECT",
     "DOMAIN-SUFFIX,tonec.com,REJECT",
 
-    // 1. 局域网 / 回环 / Tailscale / 机场订阅更新域名直连（防节点挂掉后无法拉新订阅）
+    // 1. 局域网 / 回环 / 运营商内网 / 机场订阅更新域名直连（防节点挂掉后无法拉新订阅）
     "DOMAIN-SUFFIX,750bet.shop,DIRECT",
     "DOMAIN-SUFFIX,pqjc.site,DIRECT",
     "DOMAIN-SUFFIX,0b96e976-9ec3-44c0-aa2b-30bf8b0792ea.com,DIRECT",
     "GEOSITE,private,DIRECT",
-    "DOMAIN-SUFFIX,ts.net,DIRECT",
-    "GEOSITE,tailscale,DIRECT",
     "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
     "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
     "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
@@ -349,9 +320,6 @@ function main(config) {
 
     // 3. 桌面进程分流（回环规则之后）
     "PROCESS-NAME,Typeless.exe,DIRECT",
-    "PROCESS-NAME,tailscaled.exe,DIRECT",
-    "PROCESS-NAME,tailscale.exe,DIRECT",
-    "PROCESS-NAME,tailscale-ipn.exe,DIRECT",
     "PROCESS-NAME,Weixin.exe,DIRECT",
     "PROCESS-NAME,WeChat.exe,DIRECT",
     "PROCESS-NAME,WeChatAppEx.exe,DIRECT",
@@ -363,8 +331,6 @@ function main(config) {
     "PROCESS-NAME,ToDesk.exe,DIRECT",
     "PROCESS-NAME,ToDesk_Service.exe,DIRECT",
     "PROCESS-NAME,localsend_app.exe,DIRECT",
-    "PROCESS-NAME,OCS Desktop.exe,DIRECT",
-    "PROCESS-NAME,Questionlib.exe,DIRECT",
     "PROCESS-NAME,BaiduNetdisk.exe,DIRECT",
     "PROCESS-NAME,aDrive.exe,DIRECT",
     "PROCESS-NAME,quark.exe,DIRECT",
@@ -373,10 +339,6 @@ function main(config) {
     "PROCESS-NAME,wemeetapp.exe,DIRECT",
     "PROCESS-NAME,HuyaClient.exe,DIRECT",
     "PROCESS-NAME,HuyaSvc.exe,DIRECT",
-    "PROCESS-NAME,aTrustAgent.exe,DIRECT",
-    "PROCESS-NAME,aTrustXtunnel.exe,DIRECT",
-    "PROCESS-NAME,uu.exe,DIRECT",
-    "PROCESS-NAME,uu_launcher.exe,DIRECT",
 
     // 4. 国产大模型直连
     "GEOSITE,deepseek,DIRECT",
