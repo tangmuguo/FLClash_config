@@ -73,7 +73,7 @@ function main(config) {
   groups.push({
     name: "ChatGPT",
     type: "select",
-    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png",
+    icon: "https://fastly.jsdelivr.net/npm/@lobehub/icons-static-png@latest/light/openai.png",
     proxies: uniq(aiProxies)
   });
 
