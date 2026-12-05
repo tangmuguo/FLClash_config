@@ -1,5 +1,5 @@
 // FlClash 全局智能分流覆写脚本 (Windows 桌面端)
-// 覆盖：Google日区(全系)、AI专区(非Google系去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、桌面进程直连、DNS防污染与Sniffer
+// 覆盖：Google日区(全系)、ChatGPT(非Google系AI去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、桌面进程直连、DNS防污染与Sniffer
 
 function uniq(arr) {
   var seen = {};
@@ -71,8 +71,9 @@ function main(config) {
   aiProxies.push("Everything Else");
 
   groups.push({
-    name: "AI (Except Google)",
+    name: "ChatGPT",
     type: "select",
+    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/ChatGPT.png",
     proxies: uniq(aiProxies)
   });
 
@@ -385,28 +386,28 @@ function main(config) {
     "DOMAIN-SUFFIX,bytick.com,🇰🇷 Bybit",
     "DOMAIN-SUFFIX,bycsi.com,🇰🇷 Bybit",
 
-    // 6. AI 专区组（非 Google 系 AI，自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
-    "PROCESS-NAME,ChatGPT.exe,AI (Except Google)",
-    "PROCESS-NAME,codex.exe,AI (Except Google)",
-    "PROCESS-NAME,codex-code-mode-host.exe,AI (Except Google)",
-    "GEOSITE,openai,AI (Except Google)",
-    "GEOSITE,anthropic,AI (Except Google)",
-    "GEOSITE,perplexity,AI (Except Google)",
-    "DOMAIN-SUFFIX,chatgpt.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,openai.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,oaistatic.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,oaiusercontent.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,claude.ai,AI (Except Google)",
-    "DOMAIN-SUFFIX,anthropic.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,openrouter.ai,AI (Except Google)",
-    "DOMAIN-SUFFIX,huggingface.co,AI (Except Google)",
-    "DOMAIN-SUFFIX,hf.co,AI (Except Google)",
-    "DOMAIN-SUFFIX,cursor.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,cursor.sh,AI (Except Google)",
-    "DOMAIN,copilot.microsoft.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,githubcopilot.com,AI (Except Google)",
-    "DOMAIN-SUFFIX,x.ai,AI (Except Google)",
-    "DOMAIN-SUFFIX,grok.com,AI (Except Google)",
+    // 6. ChatGPT 组（非 Google 系 AI，自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
+    "PROCESS-NAME,ChatGPT.exe,ChatGPT",
+    "PROCESS-NAME,codex.exe,ChatGPT",
+    "PROCESS-NAME,codex-code-mode-host.exe,ChatGPT",
+    "GEOSITE,openai,ChatGPT",
+    "GEOSITE,anthropic,ChatGPT",
+    "GEOSITE,perplexity,ChatGPT",
+    "DOMAIN-SUFFIX,chatgpt.com,ChatGPT",
+    "DOMAIN-SUFFIX,openai.com,ChatGPT",
+    "DOMAIN-SUFFIX,oaistatic.com,ChatGPT",
+    "DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT",
+    "DOMAIN-SUFFIX,claude.ai,ChatGPT",
+    "DOMAIN-SUFFIX,anthropic.com,ChatGPT",
+    "DOMAIN-SUFFIX,openrouter.ai,ChatGPT",
+    "DOMAIN-SUFFIX,huggingface.co,ChatGPT",
+    "DOMAIN-SUFFIX,hf.co,ChatGPT",
+    "DOMAIN-SUFFIX,cursor.com,ChatGPT",
+    "DOMAIN-SUFFIX,cursor.sh,ChatGPT",
+    "DOMAIN,copilot.microsoft.com,ChatGPT",
+    "DOMAIN-SUFFIX,githubcopilot.com,ChatGPT",
+    "DOMAIN-SUFFIX,x.ai,ChatGPT",
+    "DOMAIN-SUFFIX,grok.com,ChatGPT",
 
     // 7. 学术与文献（Z-Lib 必走代理，中文直连，外文期刊走 Academic Web 默认直连）
     "DOMAIN-SUFFIX,z-library.sk,Everything Else",
@@ -476,7 +477,7 @@ function main(config) {
     "GEOSITE,microsoft@cn,DIRECT",
     "GEOSITE,steam,Everything Else",
 
-    // 9. 海外流媒体与社交平台 Media (Except YouTube)（优先走低倍率节点；x.ai / grok.com 留在上方 AI 组）
+    // 9. 海外流媒体与社交平台 Media (Except YouTube)（优先走低倍率节点；x.ai / grok.com 留在上方 ChatGPT 组）
     "PROCESS-NAME,Telegram.exe,Media (Except YouTube)",
     "PROCESS-NAME,Discord.exe,Media (Except YouTube)",
     "GEOSITE,netflix,Media (Except YouTube)",
