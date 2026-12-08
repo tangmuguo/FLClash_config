@@ -14,7 +14,7 @@
 ## 核心特性
 
 - **动态兼容多机场与节点变更**：不写死节点名与协议参数，自动识别并保留 AnyTLS / Hysteria2 / VLESS / Trojan 等协议；自动剔除流量/到期信息节点及高倍率节点（如 `*8`、`5倍消耗`）。
-- **日区 Google 全系锁定 (`🇯🇵 Google JP`)**：将 Google 搜索/账号/Play/Pay、Gmail、Google 学术、YouTube、Gemini、Antigravity 全部统一锁定日本节点，防止账号归属地漂移或支付风控。
+- **Google 全系定向（Windows `🇯🇵 Google JP` / Android `Google JP or HK`）**：将 Google 搜索/账号/Play/Pay、Gmail、Google 学术、YouTube、Gemini、Antigravity 全部统一归口管理（Windows 端锁定日本节点；Android 端默认日本节点，并额外提供 `🇭🇰⚡ Lowest Ping Auto HK` 与 `🇭🇰 HK Fallback` 以便按需切换香港线路）。
 - **Firefox 全系独立分流 (`Firefox`，仅 Android 版)**：将 Mozilla / Firefox 账号同步 (Sync)、插件商店 (Add-ons)、Relay 隐私邮箱、浏览器自动更新 CDN、MDN 及底层 `mozgcp` / `mozaws` 云后端独立成组，**默认直连 (`DIRECT`)** 以避免共享代理 IP 触发 Fastly 人机验证或 TLS 断连，需要时可手动切换代理。
 - **Bybit 防封号保护 (`🇰🇷 Bybit`)**：固定走韩国节点；若当前机场无韩国节点，自动回退 `REJECT` 阻断连接，避免误用受限地区 IP 触发风控。
 - **防更新死锁与 DNS 防污染**：
@@ -34,20 +34,22 @@
 | :--- | :--- | :--- |
 | `Everything Else` | 除下列专用组及直连外的其余海外流量（GitHub、Claude/Grok 等未单独成组的海外站点、Z-Library、Steam 商店等） | `⚡ Lowest Ping Auto` 或任意自选节点 |
 | `ChatGPT` | 双端均附带原生 ChatGPT 策略组图标并自动剔除港俄节点，统一精简为仅接管 OpenAI / ChatGPT 全系（含实时语音 `livekit.cloud` 与 `sora.com`，Windows 端额外覆盖 `ChatGPT.exe` 及 `codex*.exe` 桌面进程） | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 日/新/美节点 |
-| `🇯🇵 Google JP` | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 固定单个日本节点 |
+| `🇯🇵 Google JP`（Windows） / `Google JP or HK`（Android） | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 固定单个日本节点；Android 端额外内置 `🇭🇰⚡ Lowest Ping Auto HK` 与 `🇭🇰 HK Fallback` |
 | `Media (Except YouTube)` | 除 YouTube 外的海外流媒体与社交平台（Netflix、X、Telegram、Instagram、Discord、Reddit，含 Telegram 专属 IP 段、Instagram `fbcdn.net` 视频流 CDN 及 Windows 端 Telegram/Discord 进程兜底） | `💰 Low-Cost Auto`（默认，自动走 `0.1x`/`0.2x` 低倍率节点，也可手切 `⚡ Lowest Ping Auto`） |
 | `Firefox`（仅 Android 版） | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | 默认 `DIRECT`（直连更稳且减少触发 Fastly 验证）；必要时可手切 `Everything Else` 或日区节点 |
 | `🇰🇷 Bybit` | `bybit.com` / `bytick.com` 等 | `🇰🇷 韩国`（无韩国节点机场自动 `REJECT`） |
 | `Academic Web` | 外文学术期刊库（Nature、RSC、ScienceDirect、Springer、IEEE、Wiley、ACS、arXiv 等） | 校园网保持 `DIRECT`；校外可切 `Everything Else` |
 
-### 2. 后排 5 个底层自动引擎（Fallback 在前，Url-Test 在后）
+### 2. 后排底层自动引擎（Windows 5 个 / Android 7 个，Fallback 在前，Url-Test 在后）
 
 | 策略组 | 类型 | 作用范围 |
 | :--- | :--- | :--- |
 | `Global Fallback` | `fallback` | 全机场安全节点按顺序容灾故障转移（Windows `300s` / Android 省电 `600s`、`timeout 3000ms`） |
 | `🇯🇵 Japan Fallback` | `fallback` | 仅在日本安全节点内部容灾（平时锁死首个可用节点不跳 IP，断线才切下一台；Windows `300s` / Android `600s`、`timeout 3000ms`） |
+| `🇭🇰 HK Fallback`（仅 Android 版） | `fallback` | 仅在香港安全节点内部容灾（`600s`、`timeout 3000ms`） |
 | `⚡ Lowest Ping Auto` | `url-test` | 全机场安全节点（排除高倍率）中自动测速选最低延迟（Windows `600s` / Android 省电 `1200s`、`timeout 3000ms`） |
 | `🇯🇵⚡ Lowest Ping Auto JP` | `url-test` | 仅在日本安全节点中自动测速选最低延迟（Windows `600s` / Android `1200s`、`timeout 3000ms`、`tolerance 100ms`，兼顾低延迟与防小幅抖动频繁换 IP） |
+| `🇭🇰⚡ Lowest Ping Auto HK`（仅 Android 版） | `url-test` | 仅在香港安全节点中自动测速选最低延迟（`1200s`、`timeout 3000ms`、`tolerance 100ms`） |
 | `💰 Low-Cost Auto` | `url-test` | 仅在 `<1x` 低倍率节点中自动择优（Windows `600s` / Android `1200s`、`timeout 3000ms`） |
 
 ---
