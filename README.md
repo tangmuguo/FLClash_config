@@ -34,7 +34,7 @@
 | :--- | :--- | :--- |
 | `Everything Else` | 除下列专用组及直连外的其余海外流量（GitHub、Claude/Grok 等未单独成组的海外站点、Z-Library、Steam 商店等） | `⚡ Lowest Ping Auto` 或任意自选节点 |
 | `ChatGPT` | 双端均附带原生 ChatGPT 策略组图标并自动剔除港俄节点，统一精简为仅接管 OpenAI / ChatGPT 全系（含实时语音 `livekit.cloud` 与 `sora.com`，Windows 端额外覆盖 `ChatGPT.exe` 及 `codex*.exe` 桌面进程） | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 日/新/美节点 |
-| `🇯🇵 Google JP`（Windows） / `Google JP or HK`（Android） | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 固定单个日本节点；Android 端额外内置 `🇭🇰⚡ Lowest Ping Auto HK` 与 `🇭🇰 HK Fallback` |
+| `🇯🇵 Google JP`（Windows） / `Google JP or HK`（Android） | Google 全家桶（Search、Account、Play、Pay、Gmail、Scholar、YouTube、Gemini、Antigravity）及 `GEOIP,google` | `🇯🇵⚡ Lowest Ping Auto JP`（默认）或 `🇯🇵 Japan Fallback` / 固定单个日本节点；Android 端额外内置 `🇭🇰⚡ Lowest Ping Auto HK`、`🇭🇰 HK Fallback` 及香港各节点（日本节点在前、香港节点在后） |
 | `Media (Except YouTube)` | 除 YouTube 外的海外流媒体与社交平台（Netflix、X、Telegram、Instagram、Discord、Reddit，含 Telegram 专属 IP 段、Instagram `fbcdn.net` 视频流 CDN 及 Windows 端 Telegram/Discord 进程兜底） | `💰 Low-Cost Auto`（默认，自动走 `0.1x`/`0.2x` 低倍率节点，也可手切 `⚡ Lowest Ping Auto`） |
 | `Firefox`（仅 Android 版） | Mozilla / Firefox 全家桶（账号同步 Sync、插件商店、Relay、自动更新 CDN、MDN、新标签页推荐流及 `GEOSITE,mozilla`） | 默认 `DIRECT`（直连更稳且减少触发 Fastly 验证）；必要时可手切 `Everything Else` 或日区节点 |
 | `🇰🇷 Bybit` | `bybit.com` / `bytick.com` 等 | `🇰🇷 韩国`（无韩国节点机场自动 `REJECT`） |

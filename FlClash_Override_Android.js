@@ -89,6 +89,9 @@ function main(config) {
   if (jpSafeNodes.length > 0) {
     googleProxies = googleProxies.concat(jpSafeNodes);
   }
+  if (hkSafeNodes.length > 0) {
+    googleProxies = googleProxies.concat(hkSafeNodes);
+  }
   googleProxies.push("Everything Else");
 
   groups.push({
