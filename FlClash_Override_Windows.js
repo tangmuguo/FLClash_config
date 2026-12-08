@@ -1,5 +1,5 @@
 // FlClash 全局智能分流覆写脚本 (Windows 桌面端)
-// 覆盖：Google日区(全系，含Gemini/Antigravity)、ChatGPT专区(去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、桌面进程直连、DNS防污染与Sniffer
+// 覆盖：Google日/港(全系，含Gemini/Antigravity)、ChatGPT专区(去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、桌面进程直连、DNS防污染与Sniffer
 
 function uniq(arr) {
   var seen = {};
@@ -23,7 +23,8 @@ function main(config) {
   var highMultRegex = /(高倍率|\*\s*(?:[2-9]|\d{2,})(?:\.\d+)?|(?:^|[^0-9.])(?:[2-9]|\d{2,})(?:\.\d+)?\s*(?:倍|x\b))/i;
   var lowMultRegex = /(低倍率|(?:\*\s*|(?:^|[^0-9]))0\.\d+\s*(?:倍|x)?)/i;
 
-  var hkRegex = /(香港|澳门|澳門|港|(?:^|[^a-z])(?:hk|mo)(?:$|[^a-z])|hong\s*kong|macau|🇭🇰|🇲🇴)/i;
+  var hkRegex = /(香港|港|(?:^|[^a-z])hk(?:$|[^a-z])|hong\s*kong|🇭🇰)/i;
+  var hkMoRegex = /(香港|澳门|澳門|港|(?:^|[^a-z])(?:hk|mo)(?:$|[^a-z])|hong\s*kong|macau|🇭🇰|🇲🇴)/i;
   var jpRegex = /(日本|东京|東京|大阪|埼玉|(?:^|[^a-z])jp(?:$|[^a-z])|japan|tokyo|osaka|🇯🇵)/i;
   var krRegex = /(韩国|韓國|首尔|首爾|(?:^|[^a-z])kr(?:$|[^a-z])|korea|seoul|🇰🇷)/i;
   var ruRegex = /(俄罗斯|俄羅斯|莫斯科|(?:^|[^a-z])ru(?:$|[^a-z])|russia|moscow|🇷🇺)/i;
@@ -39,12 +40,13 @@ function main(config) {
     safeNodes = validNodes.slice();
   }
 
-  var aiSafeNodes = safeNodes.filter(function (n) { return !hkRegex.test(n) && !ruRegex.test(n); });
+  var aiSafeNodes = safeNodes.filter(function (n) { return !hkMoRegex.test(n) && !ruRegex.test(n); });
   if (aiSafeNodes.length === 0) {
     aiSafeNodes = safeNodes.slice();
   }
 
   var jpSafeNodes = safeNodes.filter(function (n) { return jpRegex.test(n); });
+  var hkSafeNodes = safeNodes.filter(function (n) { return hkRegex.test(n); });
   var krSafeNodes = safeNodes.filter(function (n) { return krRegex.test(n); });
   var lowMultNodes = safeNodes.filter(function (n) { return lowMultRegex.test(n); });
 
@@ -77,14 +79,25 @@ function main(config) {
     proxies: uniq(aiProxies)
   });
 
-  var googleJpProxies = jpSafeNodes.length > 0
-    ? ["🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback"].concat(jpSafeNodes).concat(["Everything Else"])
-    : ["Everything Else"];
+  var googleProxies = [];
+  if (jpSafeNodes.length > 0) {
+    googleProxies.push("🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback");
+  }
+  if (hkSafeNodes.length > 0) {
+    googleProxies.push("🇭🇰⚡ Lowest Ping Auto HK", "🇭🇰 HK Fallback");
+  }
+  if (jpSafeNodes.length > 0) {
+    googleProxies = googleProxies.concat(jpSafeNodes);
+  }
+  if (hkSafeNodes.length > 0) {
+    googleProxies = googleProxies.concat(hkSafeNodes);
+  }
+  googleProxies.push("Everything Else");
 
   groups.push({
-    name: "🇯🇵 Google JP",
+    name: "Google JP or HK",
     type: "select",
-    proxies: uniq(googleJpProxies)
+    proxies: uniq(googleProxies)
   });
 
   var mediaProxies = lowMultNodes.length > 0
@@ -136,6 +149,18 @@ function main(config) {
     });
   }
 
+  if (hkSafeNodes.length > 0) {
+    groups.push({
+      name: "🇭🇰 HK Fallback",
+      type: "fallback",
+      url: "https://www.gstatic.com/generate_204",
+      interval: 300,
+      timeout: 3000,
+      lazy: true,
+      proxies: uniq(hkSafeNodes)
+    });
+  }
+
   groups.push({
     name: "⚡ Lowest Ping Auto",
     type: "url-test",
@@ -157,6 +182,19 @@ function main(config) {
       tolerance: 100,
       lazy: true,
       proxies: uniq(jpSafeNodes)
+    });
+  }
+
+  if (hkSafeNodes.length > 0) {
+    groups.push({
+      name: "🇭🇰⚡ Lowest Ping Auto HK",
+      type: "url-test",
+      url: "https://www.gstatic.com/generate_204",
+      interval: 600,
+      timeout: 3000,
+      tolerance: 100,
+      lazy: true,
+      proxies: uniq(hkSafeNodes)
     });
   }
 
@@ -350,51 +388,51 @@ function main(config) {
     "DOMAIN-SUFFIX,doubao.com,DIRECT",
 
     // 5. 金融定向与 Google 全系统一日区（防日区谷歌账号飘移与支付风控）
-    "DOMAIN,payments.google.com,🇯🇵 Google JP",
-    "DOMAIN,wallet.google.com,🇯🇵 Google JP",
-    "DOMAIN,pay.google.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,payments.googleapis.com,🇯🇵 Google JP",
-    "DOMAIN,tokenized.play.google.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,antigravity.google,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,antigravity-unleash.goog,🇯🇵 Google JP",
-    "DOMAIN-KEYWORD,cloudcode-pa,🇯🇵 Google JP",
-    "DOMAIN,aistudio.google.com,🇯🇵 Google JP",
-    "DOMAIN,makersuite.google.com,🇯🇵 Google JP",
-    "DOMAIN,generativelanguage.googleapis.com,🇯🇵 Google JP",
-    "DOMAIN,proactivebackend-pa.googleapis.com,🇯🇵 Google JP",
-    "DOMAIN,gemini.google.com,🇯🇵 Google JP",
-    "DOMAIN,notebooklm.google.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,notebooklm.google,🇯🇵 Google JP",
-    "DOMAIN,jules.google.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,labs.google,🇯🇵 Google JP",
-    "GEOSITE,google-gemini,🇯🇵 Google JP",
-    "DOMAIN,scholar.google.com,🇯🇵 Google JP",
-    "DOMAIN,scholar.google.com.hk,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,scholar.googleusercontent.com,🇯🇵 Google JP",
-    "GEOSITE,youtube,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,googlevideo.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,youtube.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,ytimg.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,youtu.be,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,google.co.jp,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,google.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,googleapis.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,gstatic.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,googleusercontent.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,ggpht.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,1e100.net,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,gmail.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,googlemail.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,googleapis.cn,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,gstatic.cn,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,recaptcha.net,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,gvt1.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,gvt2.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,gvt3.com,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,g.co,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,goo.gl,🇯🇵 Google JP",
-    "DOMAIN-SUFFIX,xn--ngstr-lra8j.com,🇯🇵 Google JP",
-    "GEOSITE,google,🇯🇵 Google JP",
+    "DOMAIN,payments.google.com,Google JP or HK",
+    "DOMAIN,wallet.google.com,Google JP or HK",
+    "DOMAIN,pay.google.com,Google JP or HK",
+    "DOMAIN-SUFFIX,payments.googleapis.com,Google JP or HK",
+    "DOMAIN,tokenized.play.google.com,Google JP or HK",
+    "DOMAIN-SUFFIX,antigravity.google,Google JP or HK",
+    "DOMAIN-SUFFIX,antigravity-unleash.goog,Google JP or HK",
+    "DOMAIN-KEYWORD,cloudcode-pa,Google JP or HK",
+    "DOMAIN,aistudio.google.com,Google JP or HK",
+    "DOMAIN,makersuite.google.com,Google JP or HK",
+    "DOMAIN,generativelanguage.googleapis.com,Google JP or HK",
+    "DOMAIN,proactivebackend-pa.googleapis.com,Google JP or HK",
+    "DOMAIN,gemini.google.com,Google JP or HK",
+    "DOMAIN,notebooklm.google.com,Google JP or HK",
+    "DOMAIN-SUFFIX,notebooklm.google,Google JP or HK",
+    "DOMAIN,jules.google.com,Google JP or HK",
+    "DOMAIN-SUFFIX,labs.google,Google JP or HK",
+    "GEOSITE,google-gemini,Google JP or HK",
+    "DOMAIN,scholar.google.com,Google JP or HK",
+    "DOMAIN,scholar.google.com.hk,Google JP or HK",
+    "DOMAIN-SUFFIX,scholar.googleusercontent.com,Google JP or HK",
+    "GEOSITE,youtube,Google JP or HK",
+    "DOMAIN-SUFFIX,googlevideo.com,Google JP or HK",
+    "DOMAIN-SUFFIX,youtube.com,Google JP or HK",
+    "DOMAIN-SUFFIX,ytimg.com,Google JP or HK",
+    "DOMAIN-SUFFIX,youtu.be,Google JP or HK",
+    "DOMAIN-SUFFIX,google.co.jp,Google JP or HK",
+    "DOMAIN-SUFFIX,google.com,Google JP or HK",
+    "DOMAIN-SUFFIX,googleapis.com,Google JP or HK",
+    "DOMAIN-SUFFIX,gstatic.com,Google JP or HK",
+    "DOMAIN-SUFFIX,googleusercontent.com,Google JP or HK",
+    "DOMAIN-SUFFIX,ggpht.com,Google JP or HK",
+    "DOMAIN-SUFFIX,1e100.net,Google JP or HK",
+    "DOMAIN-SUFFIX,gmail.com,Google JP or HK",
+    "DOMAIN-SUFFIX,googlemail.com,Google JP or HK",
+    "DOMAIN-SUFFIX,googleapis.cn,Google JP or HK",
+    "DOMAIN-SUFFIX,gstatic.cn,Google JP or HK",
+    "DOMAIN-SUFFIX,recaptcha.net,Google JP or HK",
+    "DOMAIN-SUFFIX,gvt1.com,Google JP or HK",
+    "DOMAIN-SUFFIX,gvt2.com,Google JP or HK",
+    "DOMAIN-SUFFIX,gvt3.com,Google JP or HK",
+    "DOMAIN-SUFFIX,g.co,Google JP or HK",
+    "DOMAIN-SUFFIX,goo.gl,Google JP or HK",
+    "DOMAIN-SUFFIX,xn--ngstr-lra8j.com,Google JP or HK",
+    "GEOSITE,google,Google JP or HK",
     "GEOSITE,bybit,🇰🇷 Bybit",
     "DOMAIN-SUFFIX,bybit.com,🇰🇷 Bybit",
     "DOMAIN-SUFFIX,bytick.com,🇰🇷 Bybit",
@@ -532,7 +570,7 @@ function main(config) {
     "IP-CIDR6,2001:b28:f23f::/48,Media (Except YouTube),no-resolve",
     "IP-CIDR6,2001:67c:4e8::/48,Media (Except YouTube),no-resolve",
     "GEOIP,telegram,Media (Except YouTube),no-resolve",
-    "GEOIP,google,🇯🇵 Google JP,no-resolve",
+    "GEOIP,google,Google JP or HK,no-resolve",
     "GEOIP,CN,DIRECT",
     "MATCH,Everything Else"
   ];
