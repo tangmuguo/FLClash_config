@@ -6,7 +6,7 @@
 
 | 文件 | 适用平台 | 平台差异说明 |
 | :--- | :--- | :--- |
-| `FlClash_Override_Windows.js` | Windows 桌面端 | 保留桌面端常用 `.exe` 进程分流（含微信、QQ、腾讯会议、B站、网盘、远程控制等直连及 ChatGPT/Codex 进程分流）、IDM 更新拦截、Windows Update 与 Steam 下载 CDN 直连及系统 Hosts 解析；不覆写 `config.tun`（由客户端原生管理 TUN 路由）；移除 `Firefox` 策略组与 Mozilla 分流/DoH 金丝雀配置，并将 `ChatGPT` 策略组统一精简为带原生官方图标的 OpenAI/ChatGPT/Codex 专组；采用桌面端测速周期（`300s`/`600s` + `3s` 超时）、收敛 DNS 监听至 `127.0.0.1:1053`、拦截 `+.resolver.arpa` 防浏览器自动升级 DoH、开启 `QUIC (443)` 嗅探与 `GEOIP,CN` 解析兜底 |
+| `FlClash_Override_Windows.js` | Windows 桌面端 | 保留桌面端常用 `.exe` 进程分流（含微信、QQ、腾讯会议、B站、网盘、远程控制等直连及 ChatGPT/Codex 进程分流）、IDM 更新拦截、Windows Update 与 Steam 下载 CDN 直连及系统 Hosts 解析；不覆写 `config.tun`（由客户端原生管理 TUN 路由）；移除 `Firefox` 策略组与 Mozilla 分流/DoH 金丝雀配置，将 `ChatGPT` 策略组统一精简为 OpenAI/ChatGPT/Codex 专组，并为全部 13 个策略组配置了透明底彩色 PNG 图标；采用桌面端测速周期（`300s`/`600s` + `3s` 超时）、收敛 DNS 监听至 `127.0.0.1:1053`、拦截 `+.resolver.arpa` 防浏览器自动升级 DoH、开启 `QUIC (443)` 嗅探与 `GEOIP,CN` 解析兜底 |
 | `FlClash_Override_Android.js` | Android 移动端 | 保留 `Firefox` 策略组与 Mozilla 全系分流及 DoH 金丝雀配置，并将非 Google AI 组精简为带原生官方图标的 `ChatGPT` 专组（仅接管 OpenAI/ChatGPT 全系含语音 `livekit.cloud` 与 `sora.com`）；移除所有 `.exe` 进程、IDM 与 Windows Update（保留 `steam@cn` / `microsoft@cn` 直连与 `GEOSITE,steam` 代理）；采用省电测速周期（`600s`/`1200s` + `3s` 超时）、收敛 DNS 监听至 `127.0.0.1:1053`、拦截 `+.resolver.arpa` 防浏览器自动升级 DoH、开启 `QUIC (443)` 嗅探与 `GEOIP,CN` 解析兜底；关闭 `use-system-hosts` 并修复补齐 OPPO ColorOS (`+.coloros.com` / `+.allawnos.com` / `+.heytapmobile.com`) 等国产安卓 Wi-Fi 连通性检测域名至 `fake-ip-filter` |
 
 ---

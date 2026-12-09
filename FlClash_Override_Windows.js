@@ -61,6 +61,7 @@ function main(config) {
   groups.push({
     name: "Everything Else",
     type: "select",
+    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Global.png",
     proxies: uniq(mainProxies)
   });
 
@@ -97,6 +98,7 @@ function main(config) {
   groups.push({
     name: "Google JP or HK",
     type: "select",
+    icon: "https://fastly.jsdelivr.net/npm/@lobehub/icons-static-png@latest/light/google-color.png",
     proxies: uniq(googleProxies)
   });
 
@@ -107,6 +109,7 @@ function main(config) {
   groups.push({
     name: "Media (Except YouTube)",
     type: "select",
+    icon: "https://fastly.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Clapper%20board/3D/clapper_board_3d.png",
     proxies: uniq(mediaProxies)
   });
 
@@ -117,6 +120,7 @@ function main(config) {
   groups.push({
     name: "🇰🇷 Bybit",
     type: "select",
+    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Cryptocurrency_1.png",
     proxies: uniq(bybitProxies)
   });
 
@@ -124,12 +128,14 @@ function main(config) {
   groups.push({
     name: "Academic Web",
     type: "select",
+    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Scholar.png",
     proxies: uniq(scholarProxies)
   });
 
   groups.push({
     name: "Global Fallback",
     type: "fallback",
+    icon: "https://img.icons8.com/fluency/96/shield.png",
     url: "https://www.gstatic.com/generate_204",
     interval: 300,
     timeout: 3000,
@@ -141,6 +147,7 @@ function main(config) {
     groups.push({
       name: "🇯🇵 Japan Fallback",
       type: "fallback",
+      icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Japan.png",
       url: "https://www.gstatic.com/generate_204",
       interval: 300,
       timeout: 3000,
@@ -153,6 +160,7 @@ function main(config) {
     groups.push({
       name: "🇭🇰 HK Fallback",
       type: "fallback",
+      icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Hong_Kong.png",
       url: "https://www.gstatic.com/generate_204",
       interval: 300,
       timeout: 3000,
@@ -164,6 +172,7 @@ function main(config) {
   groups.push({
     name: "⚡ Lowest Ping Auto",
     type: "url-test",
+    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Auto.png",
     url: "https://www.gstatic.com/generate_204",
     interval: 600,
     timeout: 3000,
@@ -176,6 +185,7 @@ function main(config) {
     groups.push({
       name: "🇯🇵⚡ Lowest Ping Auto JP",
       type: "url-test",
+      icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Japan.png",
       url: "https://www.gstatic.com/generate_204",
       interval: 600,
       timeout: 3000,
@@ -189,6 +199,7 @@ function main(config) {
     groups.push({
       name: "🇭🇰⚡ Lowest Ping Auto HK",
       type: "url-test",
+      icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Hong_Kong.png",
       url: "https://www.gstatic.com/generate_204",
       interval: 600,
       timeout: 3000,
@@ -202,6 +213,7 @@ function main(config) {
     groups.push({
       name: "💰 Low-Cost Auto",
       type: "url-test",
+      icon: "https://fastly.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Coin/3D/coin_3d.png",
       url: "https://www.gstatic.com/generate_204",
       interval: 600,
       timeout: 3000,
