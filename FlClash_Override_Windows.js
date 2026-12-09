@@ -52,9 +52,9 @@ function main(config) {
 
   var groups = [];
 
-  var mainProxies = ["⚡ Lowest Ping Auto", "Global Fallback"];
+  var mainProxies = ["Lowest Ping Auto", "Global Fallback"];
   if (jpSafeNodes.length > 0) {
-    mainProxies.push("🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback");
+    mainProxies.push("Lowest Ping Auto JP", "Japan Fallback");
   }
   mainProxies = mainProxies.concat(validNodes).concat(["DIRECT"]);
 
@@ -67,7 +67,7 @@ function main(config) {
 
   var aiProxies = [];
   if (jpSafeNodes.length > 0) {
-    aiProxies.push("🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback");
+    aiProxies.push("Lowest Ping Auto JP", "Japan Fallback");
     aiProxies = aiProxies.concat(jpSafeNodes);
   }
   aiProxies = aiProxies.concat(aiSafeNodes.filter(function (n) { return jpSafeNodes.indexOf(n) === -1; }));
@@ -82,10 +82,10 @@ function main(config) {
 
   var googleProxies = [];
   if (jpSafeNodes.length > 0) {
-    googleProxies.push("🇯🇵⚡ Lowest Ping Auto JP", "🇯🇵 Japan Fallback");
+    googleProxies.push("Lowest Ping Auto JP", "Japan Fallback");
   }
   if (hkSafeNodes.length > 0) {
-    googleProxies.push("🇭🇰⚡ Lowest Ping Auto HK", "🇭🇰 HK Fallback");
+    googleProxies.push("Lowest Ping Auto HK", "HK Fallback");
   }
   if (jpSafeNodes.length > 0) {
     googleProxies = googleProxies.concat(jpSafeNodes);
@@ -103,8 +103,8 @@ function main(config) {
   });
 
   var mediaProxies = lowMultNodes.length > 0
-    ? ["💰 Low-Cost Auto"].concat(lowMultNodes).concat(["Everything Else", "⚡ Lowest Ping Auto"]).concat(safeNodes.filter(function (n) { return lowMultNodes.indexOf(n) === -1; }))
-    : ["Everything Else", "⚡ Lowest Ping Auto"].concat(safeNodes);
+    ? ["Low-Cost Auto"].concat(lowMultNodes).concat(["Everything Else", "Lowest Ping Auto"]).concat(safeNodes.filter(function (n) { return lowMultNodes.indexOf(n) === -1; }))
+    : ["Everything Else", "Lowest Ping Auto"].concat(safeNodes);
 
   groups.push({
     name: "Media (Except YouTube)",
@@ -118,7 +118,7 @@ function main(config) {
     : ["REJECT", "Everything Else"];
 
   groups.push({
-    name: "🇰🇷 Bybit",
+    name: "Bybit",
     type: "select",
     icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Cryptocurrency_1.png",
     proxies: uniq(bybitProxies)
@@ -145,7 +145,7 @@ function main(config) {
 
   if (jpSafeNodes.length > 0) {
     groups.push({
-      name: "🇯🇵 Japan Fallback",
+      name: "Japan Fallback",
       type: "fallback",
       icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Japan.png",
       url: "https://www.gstatic.com/generate_204",
@@ -158,7 +158,7 @@ function main(config) {
 
   if (hkSafeNodes.length > 0) {
     groups.push({
-      name: "🇭🇰 HK Fallback",
+      name: "HK Fallback",
       type: "fallback",
       icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Hong_Kong.png",
       url: "https://www.gstatic.com/generate_204",
@@ -170,7 +170,7 @@ function main(config) {
   }
 
   groups.push({
-    name: "⚡ Lowest Ping Auto",
+    name: "Lowest Ping Auto",
     type: "url-test",
     icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Auto.png",
     url: "https://www.gstatic.com/generate_204",
@@ -183,7 +183,7 @@ function main(config) {
 
   if (jpSafeNodes.length > 0) {
     groups.push({
-      name: "🇯🇵⚡ Lowest Ping Auto JP",
+      name: "Lowest Ping Auto JP",
       type: "url-test",
       icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Japan.png",
       url: "https://www.gstatic.com/generate_204",
@@ -197,7 +197,7 @@ function main(config) {
 
   if (hkSafeNodes.length > 0) {
     groups.push({
-      name: "🇭🇰⚡ Lowest Ping Auto HK",
+      name: "Lowest Ping Auto HK",
       type: "url-test",
       icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Hong_Kong.png",
       url: "https://www.gstatic.com/generate_204",
@@ -211,7 +211,7 @@ function main(config) {
 
   if (lowMultNodes.length > 0) {
     groups.push({
-      name: "💰 Low-Cost Auto",
+      name: "Low-Cost Auto",
       type: "url-test",
       icon: "https://fastly.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Coin/3D/coin_3d.png",
       url: "https://www.gstatic.com/generate_204",
@@ -445,10 +445,10 @@ function main(config) {
     "DOMAIN-SUFFIX,goo.gl,Google JP or HK",
     "DOMAIN-SUFFIX,xn--ngstr-lra8j.com,Google JP or HK",
     "GEOSITE,google,Google JP or HK",
-    "GEOSITE,bybit,🇰🇷 Bybit",
-    "DOMAIN-SUFFIX,bybit.com,🇰🇷 Bybit",
-    "DOMAIN-SUFFIX,bytick.com,🇰🇷 Bybit",
-    "DOMAIN-SUFFIX,bycsi.com,🇰🇷 Bybit",
+    "GEOSITE,bybit,Bybit",
+    "DOMAIN-SUFFIX,bybit.com,Bybit",
+    "DOMAIN-SUFFIX,bytick.com,Bybit",
+    "DOMAIN-SUFFIX,bycsi.com,Bybit",
 
     // 6. ChatGPT 专区组（自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
     "PROCESS-NAME,ChatGPT.exe,ChatGPT",

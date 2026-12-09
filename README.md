@@ -13,6 +13,8 @@
 
 ## 核心特性
 
+Windows 版策略组名称不带表情前缀，仍显示独立的彩色图标；下文含表情的组名适用于 Android 版，Windows 版对应名称去掉表情即可。
+
 - **动态兼容多机场与节点变更**：不写死节点名与协议参数，自动识别并保留 AnyTLS / Hysteria2 / VLESS / Trojan 等协议；自动剔除流量/到期信息节点及高倍率节点（如 `*8`、`5倍消耗`）。
 - **Google 全系定向 (`Google JP or HK`)**：将 Google 搜索/账号/Play/Pay、Gmail、Google 学术、YouTube、Gemini、Antigravity 全部统一归口管理（双端均默认日本节点，并额外提供 `🇭🇰⚡ Lowest Ping Auto HK`、`🇭🇰 HK Fallback` 及香港各节点以便按需切换香港线路）。
 - **Firefox 全系独立分流 (`Firefox`，仅 Android 版)**：将 Mozilla / Firefox 账号同步 (Sync)、插件商店 (Add-ons)、Relay 隐私邮箱、浏览器自动更新 CDN、MDN 及底层 `mozgcp` / `mozaws` 云后端独立成组，**默认直连 (`DIRECT`)** 以避免共享代理 IP 触发 Fastly 人机验证或 TLS 断连，需要时可手动切换代理。
