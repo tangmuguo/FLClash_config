@@ -1,0 +1,166 @@
+var test = require("node:test");
+var assert = require("node:assert/strict");
+var fs = require("node:fs");
+var path = require("node:path");
+var vm = require("node:vm");
+
+var sourcePath = path.join(__dirname, "..", "src", "rules.js");
+var source = fs.readFileSync(sourcePath, "utf8");
+var sandbox = {};
+vm.runInNewContext(source, sandbox, { filename: sourcePath });
+
+var buildRules = sandbox.buildRules;
+
+function indexOfRule(rules, expected) {
+  var index = rules.indexOf(expected);
+  assert.notEqual(index, -1, "缺少规则 " + expected);
+  return index;
+}
+
+function countOfRule(rules, expected) {
+  return rules.filter(function (rule) {
+    return rule === expected;
+  }).length;
+}
+
+function getPolicy(rule) {
+  var parts = rule.split(",");
+  if (parts[0] === "AND" || parts[0] === "NETWORK" || parts[0] === "MATCH") {
+    return null;
+  }
+  return parts[parts.length - 1] === "no-resolve"
+    ? parts[parts.length - 2]
+    : parts[parts.length - 1];
+}
+
+test("returns ES5 rule arrays with platform-specific policy names", function () {
+  var windows = buildRules(false);
+  var android = buildRules(true);
+
+  assert.equal(Array.isArray(windows), true);
+  assert.equal(Array.isArray(android), true);
+  assert.ok(windows.indexOf("DOMAIN-SUFFIX,bybit.com,Bybit") >= 0);
+  assert.ok(android.indexOf("DOMAIN-SUFFIX,bybit.com,🇰🇷 Bybit") >= 0);
+  assert.ok(windows.indexOf("DOMAIN,pay.google.com,Google JP") >= 0);
+  assert.ok(android.indexOf("DOMAIN,pay.google.com,Google JP") >= 0);
+  assert.equal(windows.some(function (rule) {
+    return rule.indexOf("Google JP or HK") >= 0;
+  }), false);
+  assert.equal(android.some(function (rule) {
+    return rule.indexOf("Google JP or HK") >= 0;
+  }), false);
+  assert.ok(windows.indexOf("GEOSITE,apple-cn,DIRECT") >= 0);
+  assert.equal(android.indexOf("GEOSITE,apple-cn,DIRECT"), -1);
+});
+
+test("keeps subscription domains unique and IDM blocking Windows-only", function () {
+  var windows = buildRules(false);
+  var android = buildRules(true);
+  var subscriptionDomains = [
+    "DOMAIN-SUFFIX,750bet.shop,DIRECT",
+    "DOMAIN-SUFFIX,pqjc.site,DIRECT",
+    "DOMAIN-SUFFIX,0b96e976-9ec3-44c0-aa2b-30bf8b0792ea.com,DIRECT"
+  ];
+
+  subscriptionDomains.forEach(function (rule) {
+    assert.equal(countOfRule(windows, rule), 1);
+    assert.equal(countOfRule(android, rule), 1);
+  });
+  assert.equal(windows[0], "DOMAIN-SUFFIX,internetdownloadmanager.com,REJECT");
+  assert.equal(windows[1], "DOMAIN-SUFFIX,tonec.com,REJECT");
+  assert.equal(android.indexOf("DOMAIN-SUFFIX,internetdownloadmanager.com,REJECT"), -1);
+  assert.equal(android.indexOf("DOMAIN-SUFFIX,tonec.com,REJECT"), -1);
+});
+
+test("prioritizes known business domains over Windows process fallback", function () {
+  var rules = buildRules(false);
+  var wechat = indexOfRule(rules, "PROCESS-NAME,WeChat.exe,DIRECT");
+  var codex = indexOfRule(rules, "PROCESS-NAME,codex.exe,ChatGPT");
+
+  assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,google.com,Google JP") < wechat);
+  assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,chatgpt.com,ChatGPT") < wechat);
+  assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,bybit.com,Bybit") < wechat);
+  assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,cnki.net,DIRECT") < codex);
+  assert.ok(indexOfRule(rules, "GEOSITE,github,Everything Else") < codex);
+  assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,nature.com,Academic Web") < codex);
+  assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,chatgpt.com,ChatGPT") < codex);
+
+  assert.equal(buildRules(true).some(function (rule) {
+    return rule.indexOf("PROCESS-NAME,") === 0;
+  }), false);
+});
+
+test("keeps Google Scholar and Discord upload exceptions ahead of broad rules", function () {
+  var rules = buildRules(false);
+
+  assert.ok(indexOfRule(rules, "DOMAIN,scholar.google.com,Google JP") <
+    indexOfRule(rules, "DOMAIN-SUFFIX,google.com,Google JP"));
+  assert.ok(indexOfRule(rules, "DOMAIN,scholar.google.com,Google JP") <
+    indexOfRule(rules, "GEOSITE,category-scholar-!cn,Academic Web"));
+  assert.ok(indexOfRule(rules,
+    "DOMAIN,discord-attachments-uploads-prd.storage.googleapis.com,Media (Except YouTube)") <
+    indexOfRule(rules, "DOMAIN-SUFFIX,googleapis.com,Google JP"));
+});
+
+test("places domain and GeoIP categories before process rules and CN IP fallback after them", function () {
+  var rules = buildRules(false);
+  var processIndex = indexOfRule(rules, "PROCESS-NAME,WeChat.exe,DIRECT");
+
+  assert.ok(indexOfRule(rules, "GEOSITE,geolocation-!cn,Everything Else") < processIndex);
+  assert.ok(indexOfRule(rules, "GEOSITE,cn,DIRECT") < processIndex);
+  assert.ok(indexOfRule(rules, "GEOIP,telegram,Media (Except YouTube),no-resolve") < processIndex);
+  assert.ok(indexOfRule(rules, "GEOIP,google,Google JP,no-resolve") < processIndex);
+  assert.ok(processIndex < indexOfRule(rules, "GEOIP,CN,DIRECT"));
+  assert.ok(indexOfRule(rules, "GEOIP,telegram,Media (Except YouTube),no-resolve") <
+    indexOfRule(rules, "GEOIP,google,Google JP,no-resolve"));
+});
+
+test("pairs every protected policy route with an adjacent UDP reject rule", function () {
+  var platforms = [
+    { rules: buildRules(false), bybit: "Bybit" },
+    { rules: buildRules(true), bybit: "🇰🇷 Bybit" }
+  ];
+
+  platforms.forEach(function (platform) {
+    var rules = platform.rules;
+    var protectedPolicies = ["Google JP", "ChatGPT", platform.bybit];
+    var index;
+    var policy;
+
+    for (index = 0; index < rules.length; index++) {
+      policy = getPolicy(rules[index]);
+      if (protectedPolicies.indexOf(policy) >= 0) {
+        var parts = rules[index].split(",");
+        var condition = parts.slice(0, 2).join(",");
+        if (parts[parts.length - 1] === "no-resolve") {
+          condition += ",no-resolve";
+        }
+        assert.equal(
+          rules[index + 1],
+          "AND,((NETWORK,udp),(" + condition + ")),REJECT",
+          "missing adjacent UDP reject for " + rules[index]
+        );
+      }
+    }
+  });
+});
+
+test("uses service GeoIP rules without Telegram CIDR literals and preserves CN fallback", function () {
+  [buildRules(false), buildRules(true)].forEach(function (rules) {
+    assert.ok(rules.indexOf("GEOIP,telegram,Media (Except YouTube),no-resolve") >= 0);
+    assert.ok(rules.indexOf("GEOIP,google,Google JP,no-resolve") >= 0);
+    assert.ok(rules.indexOf("GEOIP,CN,DIRECT") >= 0);
+    assert.equal(rules.some(function (rule) {
+      return /(?:91\.108\.|149\.154\.|185\.76\.151\.|2001:b28:f23|2001:67c:4e8)/.test(rule);
+    }), false);
+  });
+});
+
+test("tries the generic UDP policy before rejecting UDP and ends with MATCH", function () {
+  [buildRules(false), buildRules(true)].forEach(function (rules) {
+    assert.deepEqual(
+      Array.prototype.slice.call(rules, -3),
+      ["NETWORK,udp,Everything Else", "NETWORK,udp,REJECT", "MATCH,Everything Else"]
+    );
+  });
+});

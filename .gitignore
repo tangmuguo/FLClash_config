@@ -7,6 +7,9 @@ shared_preferences.json
 backup_*/
 
 # 临时文件与日志
+.mihomo-verify-*/
+coverage/
+node_modules/
 *.log
 *.tmp
 .DS_Store

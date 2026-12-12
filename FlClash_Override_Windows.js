@@ -1,319 +1,349 @@
-// FlClash 全局智能分流覆写脚本 (Windows 桌面端)
-// 覆盖：Google日/港(全系，含Gemini/Antigravity)、ChatGPT专区(去港俄)、Bybit(韩国)、Media (Except YouTube)(低倍率流媒体与社交)、Academic Web、桌面进程直连、DNS防污染与Sniffer
+// FlClash 分流覆写 · Windows
+// 由 node build.js 生成。请编辑 src/ 中的源码并重新构建。
+var isAndroid = false;
 
-function uniq(arr) {
-  var seen = {};
-  var out = [];
-  for (var i = 0; i < arr.length; i++) {
-    var item = arr[i];
-    if (item && !seen[item]) {
-      seen[item] = true;
-      out.push(item);
+// 只解析订阅给出的名称。英文字母按完整单词匹配，中文先取最长地名。
+function makeRegionParser() {
+  var aliases = {
+    JP: "JPN|日本|日区|日區|东京|東京|大阪|京都|埼玉|名古屋|福冈|福岡|札幌|横滨|橫濱|横浜|千叶|千葉|JAPAN|TOKYO|OSAKA|KYOTO|NAGOYA|FUKUOKA|SAPPORO|YOKOHAMA|TYO|NRT|HND|KIX",
+    KR: "KOR|韩国|韓國|首尔|首爾|釜山|仁川|한국|서울|KOREA|SEOUL|BUSAN|INCHEON|ICN|GMP|PUS",
+    HK: "香港|HONG KONG|HONGKONG|HKG",
+    MO: "澳门|澳門|MACAU|MACAO|MFM|MAC",
+    RU: "RUS|俄罗斯|俄羅斯|莫斯科|圣彼得堡|聖彼得堡|RUSSIA|MOSCOW|MOW|SVO",
+    SG: "SGP|新加坡|狮城|獅城|SINGAPORE|SIN",
+    US: "USA|U S A|美国|美國|美西|美东|美東|洛杉矶|洛杉磯|西雅图|西雅圖|纽约|紐約|圣何塞|旧金山|舊金山|UNITED STATES|AMERICA|NEW YORK|LOS ANGELES|SAN FRANCISCO|SAN JOSE|SEATTLE|DALLAS|CHICAGO|LAX|SFO|SEA|JFK|IAD|ORD",
+    TW: "TWN|台湾|臺灣|台灣|台北|臺北|TAIWAN|TAIPEI|TPE|KHH",
+    CN: "CHN|中国|中國|大陆|大陸|内地|內地|CHINA|PRC|PEK|PVG|SZX",
+    GB: "GBR|UK|英国|英國|伦敦|倫敦|UNITED KINGDOM|GREAT BRITAIN|ENGLAND|LONDON|MANCHESTER|LHR",
+    DE: "DEU|德国|德國|法兰克福|法蘭克福|柏林|GERMANY|FRANKFURT|BERLIN|MUNICH|FRA",
+    FR: "法国|法國|巴黎|FRANCE|PARIS|CDG",
+    NL: "NLD|荷兰|荷蘭|阿姆斯特丹|NETHERLANDS|AMSTERDAM|HOLLAND|AMS",
+    AU: "AUS|澳大利亚|澳大利亞|澳洲|悉尼|墨尔本|墨爾本|AUSTRALIA|SYDNEY|MELBOURNE|SYD|MEL",
+    CA: "加拿大|多伦多|多倫多|温哥华|溫哥華|CANADA|TORONTO|VANCOUVER|YYZ|YVR",
+    NZ: "NZL|新西兰|新西蘭|奥克兰|奧克蘭|NEW ZEALAND|AUCKLAND|AKL",
+    TH: "THA|泰国|泰國|曼谷|THAILAND|BANGKOK|BKK",
+    VN: "VNM|越南|河内|河內|胡志明|VIETNAM|HANOI|HAN|SGN",
+    MY: "MYS|马来西亚|馬來西亞|吉隆坡|MALAYSIA|KUALA LUMPUR|KUL",
+    ID: "IDN|印度尼西亚|印度尼西亞|印尼|雅加达|雅加達|INDONESIA|JAKARTA|CGK",
+    IN: "IND|印度|新德里|孟买|孟買|INDIA|MUMBAI|DELHI|BOM|DEL",
+    PH: "PHL|菲律宾|菲律賓|马尼拉|馬尼拉|PHILIPPINES|MANILA|MNL",
+    TR: "TUR|土耳其|伊斯坦布尔|伊斯坦堡|TURKEY|ISTANBUL|IST",
+    AE: "UAE|阿联酋|阿聯酋|迪拜|杜拜|DUBAI|DXB",
+    CH: "CHE|瑞士|苏黎世|蘇黎世|SWITZERLAND|ZURICH|ZRH",
+    IT: "ITA|意大利|義大利|罗马|羅馬|米兰|米蘭|ITALY|ROME|MILAN",
+    RO: "ROU|罗马尼亚|羅馬尼亞|ROMANIA",
+    ES: "ESP|西班牙|马德里|馬德里|SPAIN|MADRID|BARCELONA",
+    SE: "SWE|瑞典|斯德哥尔摩|斯德哥爾摩|SWEDEN|STOCKHOLM",
+    NO: "NOR|挪威|NORWAY|OSLO",
+    DK: "DNK|丹麦|丹麥|DENMARK", FI: "FIN|芬兰|芬蘭|FINLAND",
+    BE: "BEL|比利时|比利時|BELGIUM", AT: "AUT|奥地利|奧地利|AUSTRIA",
+    IE: "IRL|爱尔兰|愛爾蘭|IRELAND", PL: "POL|波兰|波蘭|POLAND",
+    UA: "UKR|乌克兰|烏克蘭|UKRAINE", CZ: "CZE|捷克|CZECHIA",
+    ZA: "ZAF|南非|SOUTH AFRICA", BR: "BRA|巴西|BRAZIL|SAO PAULO",
+    MX: "MEX|墨西哥|MEXICO", AR: "ARG|阿根廷|ARGENTINA",
+    IL: "ISR|以色列|ISRAEL", EG: "EGY|埃及|EGYPT",
+    PK: "PAK|巴基斯坦|PAKISTAN", BD: "BGD|孟加拉|BANGLADESH",
+    KH: "KHM|柬埔寨|CAMBODIA", LA: "LAO|老挝|寮國|LAOS",
+    MM: "MMR|缅甸|緬甸|MYANMAR", KZ: "KAZ|哈萨克斯坦|哈薩克斯坦|KAZAKHSTAN",
+    UZ: "UZB|乌兹别克斯坦|烏茲別克斯坦|UZBEKISTAN", QA: "QAT|卡塔尔|卡達|QATAR",
+    BH: "BHR|巴林|BAHRAIN", SA: "SAU|沙特|SAUDI ARABIA",
+    KW: "KWT|科威特|KUWAIT", GR: "GRC|希腊|希臘|GREECE", IS: "ISL|冰岛|冰島|ICELAND"
+  };
+  var locations = Object.create(null);
+  var phrases = [];
+  Object.keys(aliases).forEach(function (code) {
+    // No. 01 等常见编号不能作为地区证据。
+    if (["NO", "IS", "IN"].indexOf(code) === -1) locations[code] = code;
+    aliases[code].split("|").forEach(function (word) {
+      locations[word] = code;
+      if (!/^[A-Z]+$/.test(word)) phrases.push(word);
+    });
+  });
+  phrases.sort(function (a, b) { return b.length - a.length; });
+  var tokens = new RegExp(phrases.map(function (word) {
+    return word.indexOf(" ") === -1 ? word : word + "(?![A-Z])";
+  }).join("|") + "|[A-Z]+", "g");
+
+  function extract(part) {
+    var region = "";
+    var conflict = false;
+    function record(code) {
+      if (region && code !== region) conflict = true;
+      region = code;
     }
+    // 两个区域指示符组成旗帜，未收录的旗帜也参与冲突判断。
+    part.replace(/\ud83c([\udde6-\uddff])\ud83c([\udde6-\uddff])/g, function (_, a, b) {
+      var code = String.fromCharCode(a.charCodeAt(0) - 0xdde6 + 65, b.charCodeAt(0) - 0xdde6 + 65);
+      if (aliases[code]) record(code);
+      else conflict = true;
+      return "";
+    });
+    var words = part.toUpperCase().replace(/[._\s-]+/g, " ").match(tokens) || [];
+    words.forEach(function (word) {
+      if (locations[word]) record(locations[word]);
+    });
+    return conflict ? "" : region;
   }
-  return out;
+
+  return function (name) {
+    var legs = name.split(/(?:[-=]+>|→|⇒|➡|➜)/);
+    var code = extract(legs[0]);
+    for (var i = 1; i < legs.length; i++) {
+      if (extract(legs[i]) !== code) return "";
+    }
+    return code;
+  };
 }
 
-function main(config) {
-  if (!config || !Array.isArray(config.proxies) || config.proxies.length === 0) {
-    return config;
+var regionOf = makeRegionParser();
+
+function priceOf(name) {
+  // 明确标注才识别，避免将序号、IP、版本号当作价格。冲突时取较高倍率。
+  var value = null;
+  function read(pattern) {
+    var match;
+    while ((match = pattern.exec(name))) {
+      var n = Number(match[1]);
+      if (isFinite(n) && (value === null || n > value)) value = n;
+    }
+  }
+  read(/(?:[*＊×]|倍率\s*[:：]?)\s*(\d+(?:\.\d+)?)(?![\d.])/ig);
+  read(/(?:^|[^a-z0-9.])x\s*(?!(?:32|64|86)\b)(\d+(?:\.\d+)?)(?![\d.])/ig);
+  read(/(?:^|[^a-z0-9.])(\d+(?:\.\d+)?)\s*(?:倍|[x×](?!\s*\d)(?=vip|$|[^a-z0-9]))/ig);
+  var high = /高倍|倍率高/.test(name) || value >= 2;
+  var low = !high && (value === null ? /低倍|倍率低/.test(name) : value < 1);
+  return { multiplier: value === null && !high && !low ? 1 : value, high: high, low: low };
+}
+
+function classifyNodes(config) {
+  if (!config || !Array.isArray(config.proxies) || !config.proxies.length) {
+    if (config && config["proxy-providers"] && Object.keys(config["proxy-providers"]).length) {
+      throw new Error("不支持纯 proxy-providers 订阅，请提供包含内联 proxies 的配置。");
+    }
+    throw new Error("配置中缺少非空的 proxies 节点列表。");
   }
 
-  var infoRegex = /(剩余|流量|到期|重置|套餐|官网|网址|订阅|群|失联|不限时|已用|总共|expire|traffic)/i;
-  var highMultRegex = /(高倍率|\*\s*(?:[2-9]|\d{2,})(?:\.\d+)?|(?:^|[^0-9.])(?:[2-9]|\d{2,})(?:\.\d+)?\s*(?:倍|x\b))/i;
-  var lowMultRegex = /(低倍率|(?:\*\s*|(?:^|[^0-9]))0\.\d+\s*(?:倍|x)?)/i;
-
-  var hkRegex = /(香港|港|(?:^|[^a-z])hk(?:$|[^a-z])|hong\s*kong|🇭🇰)/i;
-  var hkMoRegex = /(香港|澳门|澳門|港|(?:^|[^a-z])(?:hk|mo)(?:$|[^a-z])|hong\s*kong|macau|🇭🇰|🇲🇴)/i;
-  var jpRegex = /(日本|东京|東京|大阪|埼玉|(?:^|[^a-z])jp(?:$|[^a-z])|japan|tokyo|osaka|🇯🇵)/i;
-  var krRegex = /(韩国|韓國|首尔|首爾|(?:^|[^a-z])kr(?:$|[^a-z])|korea|seoul|🇰🇷)/i;
-  var ruRegex = /(俄罗斯|俄羅斯|莫斯科|(?:^|[^a-z])ru(?:$|[^a-z])|russia|moscow|🇷🇺)/i;
-
-  var allNames = config.proxies.map(function (p) { return p.name; }).filter(Boolean);
-  var validNodes = allNames.filter(function (n) { return !infoRegex.test(n); });
-  if (validNodes.length === 0) {
-    return config;
-  }
-
-  var safeNodes = validNodes.filter(function (n) { return !highMultRegex.test(n); });
-  if (safeNodes.length === 0) {
-    safeNodes = validNodes.slice();
-  }
-
-  var aiSafeNodes = safeNodes.filter(function (n) { return !hkMoRegex.test(n) && !ruRegex.test(n); });
-  if (aiSafeNodes.length === 0) {
-    aiSafeNodes = safeNodes.slice();
-  }
-
-  var jpSafeNodes = safeNodes.filter(function (n) { return jpRegex.test(n); });
-  var hkSafeNodes = safeNodes.filter(function (n) { return hkRegex.test(n); });
-  var krSafeNodes = safeNodes.filter(function (n) { return krRegex.test(n); });
-  var lowMultNodes = safeNodes.filter(function (n) { return lowMultRegex.test(n); });
-
-  var groups = [];
-
-  var mainProxies = ["Lowest Ping Auto", "Global Fallback"];
-  if (jpSafeNodes.length > 0) {
-    mainProxies.push("Lowest Ping Auto JP", "Japan Fallback");
-  }
-  mainProxies = mainProxies.concat(validNodes).concat(["DIRECT"]);
-
-  groups.push({
-    name: "Everything Else",
-    type: "select",
-    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Global.png",
-    proxies: uniq(mainProxies)
-  });
-
-  var aiProxies = [];
-  if (jpSafeNodes.length > 0) {
-    aiProxies.push("Lowest Ping Auto JP", "Japan Fallback");
-    aiProxies = aiProxies.concat(jpSafeNodes);
-  }
-  aiProxies = aiProxies.concat(aiSafeNodes.filter(function (n) { return jpSafeNodes.indexOf(n) === -1; }));
-  aiProxies.push("Everything Else");
-
-  groups.push({
-    name: "ChatGPT",
-    type: "select",
-    icon: "https://fastly.jsdelivr.net/npm/@lobehub/icons-static-png@latest/light/openai.png",
-    proxies: uniq(aiProxies)
-  });
-
-  var googleProxies = [];
-  if (jpSafeNodes.length > 0) {
-    googleProxies.push("Lowest Ping Auto JP", "Japan Fallback");
-  }
-  if (hkSafeNodes.length > 0) {
-    googleProxies.push("Lowest Ping Auto HK", "HK Fallback");
-  }
-  if (jpSafeNodes.length > 0) {
-    googleProxies = googleProxies.concat(jpSafeNodes);
-  }
-  if (hkSafeNodes.length > 0) {
-    googleProxies = googleProxies.concat(hkSafeNodes);
-  }
-  googleProxies.push("Everything Else");
-
-  groups.push({
-    name: "Google JP or HK",
-    type: "select",
-    icon: "https://fastly.jsdelivr.net/npm/@lobehub/icons-static-png@latest/light/google-color.png",
-    proxies: uniq(googleProxies)
-  });
-
-  var mediaProxies = lowMultNodes.length > 0
-    ? ["Low-Cost Auto"].concat(lowMultNodes).concat(["Everything Else", "Lowest Ping Auto"]).concat(safeNodes.filter(function (n) { return lowMultNodes.indexOf(n) === -1; }))
-    : ["Everything Else", "Lowest Ping Auto"].concat(safeNodes);
-
-  groups.push({
-    name: "Media (Except YouTube)",
-    type: "select",
-    icon: "https://fastly.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Clapper%20board/3D/clapper_board_3d.png",
-    proxies: uniq(mediaProxies)
-  });
-
-  var bybitProxies = krSafeNodes.length > 0
-    ? krSafeNodes.concat(["REJECT", "Everything Else"])
-    : ["REJECT", "Everything Else"];
-
-  groups.push({
-    name: "Bybit",
-    type: "select",
-    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Cryptocurrency_1.png",
-    proxies: uniq(bybitProxies)
-  });
-
-  var scholarProxies = ["DIRECT", "Everything Else"].concat(jpSafeNodes.slice(0, 5));
-  groups.push({
-    name: "Academic Web",
-    type: "select",
-    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Scholar.png",
-    proxies: uniq(scholarProxies)
-  });
-
-  groups.push({
-    name: "Global Fallback",
-    type: "fallback",
-    icon: "https://img.icons8.com/fluency/96/shield.png",
-    url: "https://www.gstatic.com/generate_204",
-    interval: 300,
-    timeout: 3000,
-    lazy: true,
-    proxies: uniq(safeNodes)
-  });
-
-  if (jpSafeNodes.length > 0) {
-    groups.push({
-      name: "Japan Fallback",
-      type: "fallback",
-      icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Japan.png",
-      url: "https://www.gstatic.com/generate_204",
-      interval: 300,
-      timeout: 3000,
-      lazy: true,
-      proxies: uniq(jpSafeNodes)
+  var info = /剩余|流量(?:用量|信息|包|重置|剩余|已用|[:：])|到期|重置|套餐|官网|网址|订阅|已用|总共|失联|不限时|有效期|过期|交流群|通知群|(?:^|[^a-z])(?:expires?|expired|traffic|remaining|reset|subscription|quota|renewal)(?:$|[^a-z])/i;
+  var builtin = /^(?:DIRECT|REJECT|REJECT-DROP|PASS|PASS-RULE|COMPATIBLE|GLOBAL)$/i;
+  var seen = Object.create(null);
+  var nodes = [];
+  config.proxies.forEach(function (proxy, i) {
+    if (!proxy || typeof proxy.name !== "string" || !proxy.name.trim()) {
+      throw new Error("第 " + (i + 1) + " 个代理缺少有效名称。");
+    }
+    var name = proxy.name;
+    if (seen[name]) throw new Error("代理节点名称重复：" + name);
+    seen[name] = true;
+    if (builtin.test(name.trim())) throw new Error("代理节点使用了内核保留名称：" + name);
+    if (info.test(name) || /^(direct|reject|reject-drop|pass|pass-rule|dns|rematch)$/i.test(proxy.type)) return;
+    var price = priceOf(name);
+    nodes.push({
+      name: name, region: regionOf(name), multiplier: price.multiplier, high: price.high, low: price.low
     });
+  });
+  if (!nodes.length) throw new Error("内联 proxies 中没有可用节点，请检查订阅。");
+  return nodes;
+}
+
+// 地区先决定资格。专组按价格档排序，每档保留订阅顺序，健康状态由内核运行时判断。
+function buildGroups(nodes, isAndroid) {
+  var ui = [];
+  var fallbacks = [];
+  var tests = [];
+  var japan = isAndroid ? "🇯🇵 Japan Fallback" : "Japan Fallback";
+  var korea = isAndroid ? "🇰🇷 Korea Fallback" : "Korea Fallback";
+  var bybit = isAndroid ? "🇰🇷 Bybit" : "Bybit";
+  var fastest = isAndroid ? "⚡ Lowest Ping Auto" : "Lowest Ping Auto";
+  var fastestJP = isAndroid ? "🇯🇵⚡ Lowest Ping Auto JP" : "Lowest Ping Auto JP";
+  var cheap = isAndroid ? "💰 Low-Cost Auto" : "Low-Cost Auto";
+  var general = "Everything Else";
+  var media = "Media (Except YouTube)";
+  var ai = "ChatGPT Fallback";
+  var mediaBackup = "Media Fallback";
+  var qure = "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/";
+  var icons = "https://fastly.jsdelivr.net/npm/@lobehub/icons-static-png@latest/light/";
+  var emoji = "https://fastly.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/";
+  var chatIcon = icons + "openai.png";
+  var mediaIcon = emoji + "Clapper%20board/3D/clapper_board_3d.png";
+  var bybitIcon = qure + "Cryptocurrency_1.png";
+
+  function names(pool) {
+    return pool.map(function (node) { return node.name; });
   }
 
-  if (hkSafeNodes.length > 0) {
-    groups.push({
-      name: "HK Fallback",
-      type: "fallback",
-      icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Hong_Kong.png",
-      url: "https://www.gstatic.com/generate_204",
-      interval: 300,
-      timeout: 3000,
-      lazy: true,
-      proxies: uniq(hkSafeNodes)
-    });
+  function standard(node) { return !node.high; }
+
+  function byPrice(pool) {
+    return pool.filter(standard).concat(pool.filter(function (node) { return node.high; }));
   }
 
-  groups.push({
-    name: "Lowest Ping Auto",
-    type: "url-test",
-    icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Auto.png",
-    url: "https://www.gstatic.com/generate_204",
-    interval: 600,
-    timeout: 3000,
-    tolerance: 50,
-    lazy: true,
-    proxies: uniq(safeNodes)
+  // 通用测速在订阅中没有平价节点时才放宽倍率。
+  function autoPool(pool) {
+    var normal = pool.filter(standard);
+    return names(normal.length ? normal : pool);
+  }
+
+  function group(name, type, proxies, icon) {
+    var entry = { name: name, type: type, proxies: proxies };
+    if (!isAndroid || name === "ChatGPT") entry.icon = icon;
+    return entry;
+  }
+
+  function select(name, candidates, icon) {
+    ui.push(group(name, "select", candidates, icon));
+  }
+
+  function probe(name, candidates, icon, tolerance) {
+    if (!candidates.length) return;
+    var speed = tolerance !== undefined;
+    var entry = group(name, speed ? "url-test" : "fallback", candidates, icon);
+    entry.url = "https://www.gstatic.com/generate_204";
+    entry["expected-status"] = "204";
+    entry.interval = (speed ? 600 : 300) * (isAndroid ? 2 : 1);
+    entry.timeout = 3000;
+    entry.lazy = true;
+    if (speed) entry.tolerance = tolerance;
+    (speed ? tests : fallbacks).push(entry);
+  }
+
+  // 三个专组及其下级组只能引用合格节点，无候选时只提供 REJECT。
+  function restricted(name, pool, automatic, icon) {
+    select(name, pool.length ? automatic.concat(names(pool), "REJECT") : ["REJECT"], icon);
+  }
+
+  var jp = byPrice(nodes.filter(function (node) { return node.region === "JP"; }));
+  var kr = byPrice(nodes.filter(function (node) { return node.region === "KR"; }));
+  var aiOthers = nodes.filter(function (node) {
+    return node.region && ["JP", "HK", "MO", "RU"].indexOf(node.region) === -1;
+  });
+  var chat = byPrice(jp.concat(aiOthers));
+  var jpOptions = jp.length ? [japan, fastestJP] : [];
+  var affordable = nodes.filter(function (node) { return node.region && !node.high; });
+  var low = names(affordable.filter(function (node) { return node.low; }));
+  var normal = names(affordable.filter(function (node) { return !node.low; }));
+
+  select(general, [fastest, "Global Fallback"].concat(jpOptions, names(nodes), "DIRECT"), qure + "Global.png");
+  restricted("ChatGPT", chat, [ai].concat(jpOptions), chatIcon);
+  restricted("Google JP", jp, jpOptions, icons + "google-color.png");
+
+  // 低倍率组内测速，整个低倍率组失效后才尝试普通节点。手选通用组是显式退出价格限制。
+  var mediaDefault = normal.length ? mediaBackup : low.length ? cheap : "REJECT";
+  select(media, [mediaDefault].concat(low, normal, general), mediaIcon);
+  if (isAndroid) select("Firefox", ["DIRECT", general].concat(jpOptions, names(jp)));
+  restricted(bybit, kr, [korea], bybitIcon);
+  select("Academic Web", ["DIRECT", general].concat(names(jp.slice(0, 5))), qure + "Scholar.png");
+
+  probe("Global Fallback", autoPool(nodes), "https://img.icons8.com/fluency/96/shield.png");
+  probe(japan, names(jp), qure + "Japan.png");
+  probe(ai, names(chat), chatIcon);
+  probe(korea, names(kr), bybitIcon);
+  if (normal.length) probe(mediaBackup, (low.length ? [cheap] : []).concat(normal), mediaIcon);
+  probe(fastest, autoPool(nodes), qure + "Auto.png", 50);
+  probe(fastestJP, autoPool(jp), qure + "Japan.png", 100);
+  probe(cheap, low, emoji + "Coin/3D/coin_3d.png", 80);
+  return ui.concat(fallbacks, tests);
+}
+
+function buildNetwork(isAndroid) {
+  var fakeIpFilter = [
+    "*.lan",
+    "*.local",
+    "*.localhost",
+    "*.test",
+    "*.invalid",
+    "*.localdomain"
+  ];
+
+  if (!isAndroid) {
+    fakeIpFilter = fakeIpFilter.concat([
+      "localhost.ptlogin2.qq.com",
+      "localhost.sec.qq.com",
+      "+.msftconnecttest.com",
+      "+.msftncsi.com"
+    ]);
+  }
+
+  fakeIpFilter = fakeIpFilter.concat([
+    "+.stun.*.*",
+    "+.stun.*.*.*",
+    "stun.*.*",
+    "+.ustb.edu.cn",
+    "+.ustb.cn",
+    "time.*.com",
+    "time.*.gov",
+    "ntp.*.com",
+    "+.pool.ntp.org",
+    "+.music.163.com",
+    "+.126.net"
+  ]);
+
+  if (isAndroid) {
+    fakeIpFilter.push("+.use-application-dns.net");
+  } else {
+    fakeIpFilter.push("+.srv.nintendo.net");
+  }
+
+  fakeIpFilter.push("+.resolver.arpa");
+
+  if (isAndroid) {
+    fakeIpFilter = fakeIpFilter.concat([
+      "connect.rom.miui.com",
+      "connectivitycheck.platform.hicloud.com",
+      "wifi.vivo.com.cn",
+      "+.coloros.com",
+      "+.allawnos.com",
+      "+.heytapmobile.com"
+    ]);
+  }
+
+  var doh = ["https://doh.pub/dns-query#DIRECT", "https://dns.alidns.com/dns-query#DIRECT"];
+  var domestic = doh.concat("system");
+  // 校内单独解析，先于通用 geosite:cn。节点解析器有独立的策略表。
+  function campusPolicy() {
+    return { "+.ustb.edu.cn": "system", "+.ustb.cn": "system" };
+  }
+  var nameserverPolicy = campusPolicy();
+  nameserverPolicy["+.resolver.arpa"] = "rcode://name_error";
+  if (isAndroid) nameserverPolicy["+.use-application-dns.net"] = "rcode://name_error";
+  nameserverPolicy["geosite:private"] = "system";
+  var domesticSites = ["cn", "steam@cn", "microsoft@cn"];
+  if (!isAndroid) domesticSites.push("apple-cn");
+  domesticSites.forEach(function (site) {
+    nameserverPolicy["geosite:" + site] = domestic.slice();
   });
 
-  if (jpSafeNodes.length > 0) {
-    groups.push({
-      name: "Lowest Ping Auto JP",
-      type: "url-test",
-      icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Japan.png",
-      url: "https://www.gstatic.com/generate_204",
-      interval: 600,
-      timeout: 3000,
-      tolerance: 100,
-      lazy: true,
-      proxies: uniq(jpSafeNodes)
-    });
-  }
-
-  if (hkSafeNodes.length > 0) {
-    groups.push({
-      name: "Lowest Ping Auto HK",
-      type: "url-test",
-      icon: "https://fastly.jsdelivr.net/gh/Koolson/Qure@master/IconSet/Color/Hong_Kong.png",
-      url: "https://www.gstatic.com/generate_204",
-      interval: 600,
-      timeout: 3000,
-      tolerance: 100,
-      lazy: true,
-      proxies: uniq(hkSafeNodes)
-    });
-  }
-
-  if (lowMultNodes.length > 0) {
-    groups.push({
-      name: "Low-Cost Auto",
-      type: "url-test",
-      icon: "https://fastly.jsdelivr.net/gh/microsoft/fluentui-emoji@main/assets/Coin/3D/coin_3d.png",
-      url: "https://www.gstatic.com/generate_204",
-      interval: 600,
-      timeout: 3000,
-      tolerance: 80,
-      lazy: true,
-      proxies: uniq(lowMultNodes)
-    });
-  }
-
-  config["proxy-groups"] = groups;
-
-  // DNS 防泄漏与防污染重构（Fake-IP + #DIRECT 防死锁，收敛本地监听，拦截 +.resolver.arpa 防浏览器自动升级 DoH）
-  config.dns = {
+  var dns = {
     enable: true,
     listen: "127.0.0.1:1053",
     "prefer-h3": false,
     ipv6: false,
     "use-hosts": false,
-    "use-system-hosts": true,
+    "use-system-hosts": !isAndroid,
     "respect-rules": false,
     "enhanced-mode": "fake-ip",
     "fake-ip-range": "198.18.0.1/16",
-    "fake-ip-filter": [
-      "*.lan",
-      "*.local",
-      "*.localhost",
-      "*.test",
-      "*.invalid",
-      "*.localdomain",
-      "localhost.ptlogin2.qq.com",
-      "localhost.sec.qq.com",
-      "+.msftconnecttest.com",
-      "+.msftncsi.com",
-      "+.stun.*.*",
-      "+.stun.*.*.*",
-      "stun.*.*",
-      "+.ustb.edu.cn",
-      "+.ustb.cn",
-      "time.*.com",
-      "time.*.gov",
-      "ntp.*.com",
-      "+.pool.ntp.org",
-      "+.music.163.com",
-      "+.126.net",
-      "+.srv.nintendo.net",
-      "+.resolver.arpa"
-    ],
+    "fake-ip-filter": fakeIpFilter,
     "default-nameserver": [
       "223.5.5.5",
       "119.29.29.29",
       "tls://223.5.5.5",
       "tls://119.29.29.29"
     ],
-    "proxy-server-nameserver": [
-      "223.5.5.5#DIRECT",
-      "119.29.29.29#DIRECT",
-      "https://doh.pub/dns-query#DIRECT",
-      "https://dns.alidns.com/dns-query#DIRECT",
-      "system"
-    ],
-    "direct-nameserver": [
-      "https://doh.pub/dns-query#DIRECT",
-      "https://dns.alidns.com/dns-query#DIRECT",
-      "system"
-    ],
-    nameserver: [
-      "https://doh.pub/dns-query#DIRECT",
-      "https://dns.alidns.com/dns-query#DIRECT",
-      "223.5.5.5#DIRECT"
-    ],
-    "nameserver-policy": {
-      "+.resolver.arpa": "rcode://name_error",
-      "+.ustb.edu.cn": ["system", "https://doh.pub/dns-query#DIRECT"],
-      "+.ustb.cn": ["system", "https://doh.pub/dns-query#DIRECT"],
-      "geosite:private": "system",
-      "geosite:cn": [
-        "https://doh.pub/dns-query#DIRECT",
-        "https://dns.alidns.com/dns-query#DIRECT",
-        "system"
-      ],
-      "geosite:steam@cn": [
-        "https://doh.pub/dns-query#DIRECT",
-        "https://dns.alidns.com/dns-query#DIRECT",
-        "system"
-      ],
-      "geosite:microsoft@cn": [
-        "https://doh.pub/dns-query#DIRECT",
-        "https://dns.alidns.com/dns-query#DIRECT",
-        "system"
-      ],
-      "geosite:apple-cn": [
-        "https://doh.pub/dns-query#DIRECT",
-        "https://dns.alidns.com/dns-query#DIRECT",
-        "system"
-      ]
-    }
+    "proxy-server-nameserver": ["223.5.5.5#DIRECT", "119.29.29.29#DIRECT"].concat(domestic),
+    "proxy-server-nameserver-policy": campusPolicy(),
+    "direct-nameserver": domestic,
+    "direct-nameserver-follow-policy": true,
+    nameserver: doh.concat("223.5.5.5#DIRECT"),
+    "nameserver-policy": nameserverPolicy
   };
 
-  // 域名嗅探（仅嗅探标准 80/443 及 QUIC 443，避开 Hysteria2 的 8443 等非标端口）
-  config.sniffer = {
+  var skipDomains = ["Mijia Cloud"];
+  if (!isAndroid) {
+    skipDomains.push("+.push.apple.com");
+  }
+  skipDomains.push("+.ustb.edu.cn", "+.ustb.cn");
+
+  var sniffer = {
     enable: true,
     "force-dns-mapping": true,
     "parse-pure-ip": true,
@@ -330,262 +360,373 @@ function main(config) {
         ports: [443]
       }
     },
-    "skip-domain": [
-      "Mijia Cloud",
-      "+.push.apple.com",
-      "+.ustb.edu.cn",
-      "+.ustb.cn"
-    ]
+    "skip-domain": skipDomains
   };
 
-  // 全局有序分流规则（无广告拦截，本地回环置顶防进程误伤，Google 全系锁定日区）
-  config.rules = [
-    // 0. 阻止 IDM 自动更新与联网检查
-    "DOMAIN-SUFFIX,internetdownloadmanager.com,REJECT",
-    "DOMAIN-SUFFIX,tonec.com,REJECT",
+  return {
+    dns: dns,
+    sniffer: sniffer
+  };
+}
 
-    // 1. 局域网 / 回环 / 运营商内网 / 机场订阅更新域名直连（防节点挂掉后无法拉新订阅）
-    "DOMAIN-SUFFIX,750bet.shop,DIRECT",
-    "DOMAIN-SUFFIX,pqjc.site,DIRECT",
-    "DOMAIN-SUFFIX,0b96e976-9ec3-44c0-aa2b-30bf8b0792ea.com,DIRECT",
-    "GEOSITE,private,DIRECT",
-    "IP-CIDR,127.0.0.0/8,DIRECT,no-resolve",
-    "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve",
-    "IP-CIDR,172.16.0.0/12,DIRECT,no-resolve",
-    "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve",
-    "IP-CIDR,100.64.0.0/10,DIRECT,no-resolve",
-    "IP-CIDR,169.254.0.0/16,DIRECT,no-resolve",
-    "IP-CIDR,224.0.0.0/4,DIRECT,no-resolve",
-    "IP-CIDR6,::1/128,DIRECT,no-resolve",
-    "IP-CIDR6,fc00::/7,DIRECT,no-resolve",
-    "IP-CIDR6,fe80::/10,DIRECT,no-resolve",
+// 通用分流规则，保持 ES5 语法以兼容 FlClash 脚本运行时。
+function buildRules(isAndroid) {
+  var android = isAndroid === true;
+  var googlePolicy = "Google JP";
+  var bybitPolicy = android ? "🇰🇷 Bybit" : "Bybit";
+  var rules = [];
 
-    // 2. 北科大校内网与教育网直连
-    "DOMAIN-SUFFIX,ustb.edu.cn,DIRECT",
-    "DOMAIN-SUFFIX,ustb.cn,DIRECT",
-    "DOMAIN-SUFFIX,edu.cn,DIRECT",
-    "IP-CIDR,202.204.48.0/20,DIRECT,no-resolve",
-    "IP-CIDR6,2001:da8::/32,DIRECT,no-resolve",
+  // 每一条专组规则自动附加同条件的 UDP 阻断，避免遗漏新增域名或进程。
+  function addRule(condition, policy, option) {
+    var extra = option ? "," + option : "";
+    rules.push(condition + "," + policy + extra);
+    if (policy === googlePolicy || policy === "ChatGPT" || policy === bybitPolicy) {
+      rules.push("AND,((NETWORK,udp),(" + condition + extra + ")),REJECT");
+    }
+  }
 
-    // 3. 桌面进程分流（回环规则之后）
-    "PROCESS-NAME,Typeless.exe,DIRECT",
-    "PROCESS-NAME,Weixin.exe,DIRECT",
-    "PROCESS-NAME,WeChat.exe,DIRECT",
-    "PROCESS-NAME,WeChatAppEx.exe,DIRECT",
-    "PROCESS-NAME,WXWork.exe,DIRECT",
-    "PROCESS-NAME,QQ.exe,DIRECT",
-    "PROCESS-NAME,GameViewer.exe,DIRECT",
-    "PROCESS-NAME,GameViewerServer.exe,DIRECT",
-    "PROCESS-NAME,GameViewerService.exe,DIRECT",
-    "PROCESS-NAME,ToDesk.exe,DIRECT",
-    "PROCESS-NAME,ToDesk_Service.exe,DIRECT",
-    "PROCESS-NAME,localsend_app.exe,DIRECT",
-    "PROCESS-NAME,BaiduNetdisk.exe,DIRECT",
-    "PROCESS-NAME,aDrive.exe,DIRECT",
-    "PROCESS-NAME,quark.exe,DIRECT",
-    "PROCESS-NAME,wps.exe,DIRECT",
-    "PROCESS-NAME,wpscloudsvr.exe,DIRECT",
-    "PROCESS-NAME,wemeetapp.exe,DIRECT",
-    "PROCESS-NAME,HuyaClient.exe,DIRECT",
-    "PROCESS-NAME,HuyaSvc.exe,DIRECT",
-    "PROCESS-NAME,哔哩哔哩.exe,DIRECT",
+  function addConditions(conditions, policy, option) {
+    conditions.forEach(function (condition) { addRule(condition, policy, option); });
+  }
 
-    // 4. 国产大模型直连
-    "GEOSITE,deepseek,DIRECT",
-    "DOMAIN-SUFFIX,deepseek.com,DIRECT",
-    "DOMAIN-SUFFIX,qianwen.com,DIRECT",
-    "DOMAIN-SUFFIX,qianwenai.com,DIRECT",
-    "DOMAIN-SUFFIX,kimi.com,DIRECT",
-    "DOMAIN-SUFFIX,moonshot.cn,DIRECT",
-    "DOMAIN-SUFFIX,doubao.com,DIRECT",
+  function addDirectConditions(conditions) {
+    addConditions(conditions, "DIRECT");
+  }
 
-    // 5. 金融定向与 Google 全系统一日区（防日区谷歌账号飘移与支付风控）
-    "DOMAIN,payments.google.com,Google JP or HK",
-    "DOMAIN,wallet.google.com,Google JP or HK",
-    "DOMAIN,pay.google.com,Google JP or HK",
-    "DOMAIN-SUFFIX,payments.googleapis.com,Google JP or HK",
-    "DOMAIN,tokenized.play.google.com,Google JP or HK",
-    "DOMAIN-SUFFIX,antigravity.google,Google JP or HK",
-    "DOMAIN-SUFFIX,antigravity-unleash.goog,Google JP or HK",
-    "DOMAIN-KEYWORD,cloudcode-pa,Google JP or HK",
-    "DOMAIN,aistudio.google.com,Google JP or HK",
-    "DOMAIN,makersuite.google.com,Google JP or HK",
-    "DOMAIN,generativelanguage.googleapis.com,Google JP or HK",
-    "DOMAIN,proactivebackend-pa.googleapis.com,Google JP or HK",
-    "DOMAIN,gemini.google.com,Google JP or HK",
-    "DOMAIN,notebooklm.google.com,Google JP or HK",
-    "DOMAIN-SUFFIX,notebooklm.google,Google JP or HK",
-    "DOMAIN,jules.google.com,Google JP or HK",
-    "DOMAIN-SUFFIX,labs.google,Google JP or HK",
-    "GEOSITE,google-gemini,Google JP or HK",
-    "DOMAIN,scholar.google.com,Google JP or HK",
-    "DOMAIN,scholar.google.com.hk,Google JP or HK",
-    "DOMAIN-SUFFIX,scholar.googleusercontent.com,Google JP or HK",
-    "GEOSITE,youtube,Google JP or HK",
-    "DOMAIN-SUFFIX,googlevideo.com,Google JP or HK",
-    "DOMAIN-SUFFIX,youtube.com,Google JP or HK",
-    "DOMAIN-SUFFIX,ytimg.com,Google JP or HK",
-    "DOMAIN-SUFFIX,youtu.be,Google JP or HK",
-    "DOMAIN-SUFFIX,google.co.jp,Google JP or HK",
-    "DOMAIN-SUFFIX,google.com,Google JP or HK",
-    "DOMAIN-SUFFIX,googleapis.com,Google JP or HK",
-    "DOMAIN-SUFFIX,gstatic.com,Google JP or HK",
-    "DOMAIN-SUFFIX,googleusercontent.com,Google JP or HK",
-    "DOMAIN-SUFFIX,ggpht.com,Google JP or HK",
-    "DOMAIN-SUFFIX,1e100.net,Google JP or HK",
-    "DOMAIN-SUFFIX,gmail.com,Google JP or HK",
-    "DOMAIN-SUFFIX,googlemail.com,Google JP or HK",
-    "DOMAIN-SUFFIX,googleapis.cn,Google JP or HK",
-    "DOMAIN-SUFFIX,gstatic.cn,Google JP or HK",
-    "DOMAIN-SUFFIX,recaptcha.net,Google JP or HK",
-    "DOMAIN-SUFFIX,gvt1.com,Google JP or HK",
-    "DOMAIN-SUFFIX,gvt2.com,Google JP or HK",
-    "DOMAIN-SUFFIX,gvt3.com,Google JP or HK",
-    "DOMAIN-SUFFIX,g.co,Google JP or HK",
-    "DOMAIN-SUFFIX,goo.gl,Google JP or HK",
-    "DOMAIN-SUFFIX,xn--ngstr-lra8j.com,Google JP or HK",
-    "GEOSITE,google,Google JP or HK",
-    "GEOSITE,bybit,Bybit",
-    "DOMAIN-SUFFIX,bybit.com,Bybit",
-    "DOMAIN-SUFFIX,bytick.com,Bybit",
-    "DOMAIN-SUFFIX,bycsi.com,Bybit",
+  // 机场订阅更新域名置顶直连，防止节点故障时无法同步订阅。
+  if (!android) {
+    addConditions(["DOMAIN-SUFFIX,internetdownloadmanager.com", "DOMAIN-SUFFIX,tonec.com"], "REJECT");
+  }
+  addDirectConditions([
+    "DOMAIN-SUFFIX,750bet.shop",
+    "DOMAIN-SUFFIX,pqjc.site",
+    "DOMAIN-SUFFIX,0b96e976-9ec3-44c0-aa2b-30bf8b0792ea.com"
+  ]);
 
-    // 6. ChatGPT 专区组（自动排除港俄节点；置于 Google 规则之后以保 Google 登录走日区）
-    "PROCESS-NAME,ChatGPT.exe,ChatGPT",
-    "PROCESS-NAME,codex.exe,ChatGPT",
-    "PROCESS-NAME,codex-code-mode-host.exe,ChatGPT",
-    "PROCESS-NAME,codex-voice-host.exe,ChatGPT",
-    "GEOSITE,openai,ChatGPT",
-    "DOMAIN-SUFFIX,chatgpt.com,ChatGPT",
-    "DOMAIN-SUFFIX,openai.com,ChatGPT",
-    "DOMAIN-SUFFIX,oaistatic.com,ChatGPT",
-    "DOMAIN-SUFFIX,oaiusercontent.com,ChatGPT",
-    "DOMAIN-SUFFIX,livekit.cloud,ChatGPT",
-    "DOMAIN-SUFFIX,sora.com,ChatGPT",
+  // 局域网、回环、运营商内网与校园网优先于后续业务和进程规则。
+  addDirectConditions([
+    "GEOSITE,private",
+    "DOMAIN-SUFFIX,ustb.edu.cn",
+    "DOMAIN-SUFFIX,ustb.cn",
+    "DOMAIN-SUFFIX,edu.cn"
+  ]);
+  addConditions([
+    "IP-CIDR,127.0.0.0/8", "IP-CIDR,10.0.0.0/8", "IP-CIDR,172.16.0.0/12",
+    "IP-CIDR,192.168.0.0/16", "IP-CIDR,100.64.0.0/10", "IP-CIDR,169.254.0.0/16",
+    "IP-CIDR,224.0.0.0/4", "IP-CIDR6,::1/128", "IP-CIDR6,fc00::/7", "IP-CIDR6,fe80::/10",
+    "IP-CIDR,202.204.48.0/20", "IP-CIDR6,2001:da8::/32"
+  ], "DIRECT", "no-resolve");
 
-    // 7. 学术与文献（Z-Lib 必走代理，中文直连，外文期刊走 Academic Web 默认直连）
-    "DOMAIN-SUFFIX,z-library.sk,Everything Else",
-    "DOMAIN-SUFFIX,1lib.sk,Everything Else",
-    "DOMAIN-SUFFIX,singlelogin.re,Everything Else",
-    "DOMAIN-KEYWORD,z-lib,Everything Else",
-    "DOMAIN-KEYWORD,sci-hub,Everything Else",
-    "PROCESS-NAME,Z-Library.exe,Everything Else",
-    "GEOSITE,category-scholar-cn,DIRECT",
-    "DOMAIN-SUFFIX,cnki.net,DIRECT",
-    "DOMAIN-SUFFIX,wanfangdata.com.cn,DIRECT",
-    "DOMAIN-SUFFIX,cqvip.com,DIRECT",
-    "DOMAIN-SUFFIX,nature.com,Academic Web",
-    "DOMAIN-SUFFIX,springernature.com,Academic Web",
-    "DOMAIN-SUFFIX,springer.com,Academic Web",
-    "DOMAIN-SUFFIX,rsc.org,Academic Web",
-    "DOMAIN-SUFFIX,sciencedirect.com,Academic Web",
-    "DOMAIN-SUFFIX,elsevier.com,Academic Web",
-    "DOMAIN-SUFFIX,els-cdn.com,Academic Web",
-    "DOMAIN-SUFFIX,wiley.com,Academic Web",
-    "DOMAIN-SUFFIX,acs.org,Academic Web",
-    "DOMAIN-SUFFIX,ieee.org,Academic Web",
-    "DOMAIN-SUFFIX,science.org,Academic Web",
-    "DOMAIN-SUFFIX,cell.com,Academic Web",
-    "DOMAIN-SUFFIX,tandfonline.com,Academic Web",
-    "DOMAIN-SUFFIX,mdpi.com,Academic Web",
-    "DOMAIN-SUFFIX,iop.org,Academic Web",
-    "DOMAIN-SUFFIX,aip.org,Academic Web",
-    "DOMAIN-SUFFIX,aps.org,Academic Web",
-    "DOMAIN-SUFFIX,oup.com,Academic Web",
-    "DOMAIN-SUFFIX,cambridge.org,Academic Web",
-    "DOMAIN-SUFFIX,webofscience.com,Academic Web",
-    "DOMAIN-SUFFIX,clarivate.com,Academic Web",
-    "DOMAIN-SUFFIX,endnote.com,Academic Web",
-    "DOMAIN-SUFFIX,arxiv.org,Academic Web",
-    "DOMAIN-SUFFIX,researchgate.net,Academic Web",
-    "GEOSITE,category-scholar-!cn,Academic Web",
+  // 国产大模型域名直连。
+  addDirectConditions([
+    "GEOSITE,deepseek",
+    "DOMAIN-SUFFIX,deepseek.com",
+    "DOMAIN-SUFFIX,qianwen.com",
+    "DOMAIN-SUFFIX,qianwenai.com",
+    "DOMAIN-SUFFIX,kimi.com",
+    "DOMAIN-SUFFIX,moonshot.cn",
+    "DOMAIN-SUFFIX,doubao.com"
+  ]);
 
-    // 8. 游戏下载 CDN / Windows 更新 / 高频国内非 .cn 域名直连
-    "GEOSITE,steam@cn,DIRECT",
-    "GEOSITE,category-games@cn,DIRECT",
-    "DOMAIN-SUFFIX,steamserver.net,DIRECT",
-    "DOMAIN-SUFFIX,steamcontent.com,DIRECT",
-    "DOMAIN-SUFFIX,dl.steam.clngaa.com,DIRECT",
-    "DOMAIN-SUFFIX,st.dl.eccdnx.com,DIRECT",
-    "DOMAIN-SUFFIX,st.dl.bscstorage.net,DIRECT",
-    "DOMAIN-SUFFIX,windowsupdate.com,DIRECT",
-    "DOMAIN-SUFFIX,delivery.mp.microsoft.com,DIRECT",
-    "DOMAIN-SUFFIX,gewulab.com,DIRECT",
-    "DOMAIN-SUFFIX,chaoxing.com,DIRECT",
-    "DOMAIN-SUFFIX,xuetangx.com,DIRECT",
-    "DOMAIN-SUFFIX,icourse163.org,DIRECT",
-    "DOMAIN-SUFFIX,jinshuju.net,DIRECT",
-    "DOMAIN-SUFFIX,goofish.com,DIRECT",
-    "DOMAIN-SUFFIX,xiaohongshu.com,DIRECT",
-    "DOMAIN-SUFFIX,xhscdn.com,DIRECT",
-    "DOMAIN-SUFFIX,bilibili.com,DIRECT",
-    "DOMAIN-SUFFIX,hdslb.com,DIRECT",
-    "DOMAIN-SUFFIX,bilivideo.com,DIRECT",
-    "DOMAIN-SUFFIX,biliapi.net,DIRECT",
-    "DOMAIN-SUFFIX,aliyun.com,DIRECT",
-    "DOMAIN-SUFFIX,aliyuncs.com,DIRECT",
-    "DOMAIN-SUFFIX,doh.pub,DIRECT",
-    "DOMAIN-SUFFIX,alidns.com,DIRECT",
-    "GEOSITE,bilibili,DIRECT",
-    "GEOSITE,apple-cn,DIRECT",
-    "GEOSITE,microsoft@cn,DIRECT",
-    "GEOSITE,steam,Everything Else",
+  // Discord 上传域名属于 googleapis.com，必须先于 Google 通配后缀。
+  addRule(
+    "DOMAIN,discord-attachments-uploads-prd.storage.googleapis.com",
+    "Media (Except YouTube)"
+  );
 
-    // 9. 海外流媒体与社交平台 Media (Except YouTube)（优先走低倍率节点）
-    "PROCESS-NAME,Telegram.exe,Media (Except YouTube)",
-    "PROCESS-NAME,Discord.exe,Media (Except YouTube)",
-    "GEOSITE,netflix,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,netflix.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,netflix.net,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,nflxvideo.net,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,nflximg.net,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,nflximg.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,nflxext.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,nflxso.net,Media (Except YouTube)",
-    "GEOSITE,twitter,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,x.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,twitter.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,twimg.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,t.co,Media (Except YouTube)",
-    "GEOSITE,telegram,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,t.me,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,telegram.org,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,telegram.me,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,tdesktop.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,telegra.ph,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,telesco.pe,Media (Except YouTube)",
-    "GEOSITE,instagram,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,instagram.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,cdninstagram.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,instagr.am,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,fbcdn.net,Media (Except YouTube)",
-    "GEOSITE,discord,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,discord.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,discord.gg,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,discord.media,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,discordapp.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,discordapp.net,Media (Except YouTube)",
-    "GEOSITE,reddit,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,reddit.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,redd.it,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,redditmedia.com,Media (Except YouTube)",
-    "DOMAIN-SUFFIX,redditstatic.com,Media (Except YouTube)",
+  // Google 业务优先于进程兜底，Google Scholar 也先于通用学术分类。
+  addConditions([
+    "DOMAIN,payments.google.com",
+    "DOMAIN,wallet.google.com",
+    "DOMAIN,pay.google.com",
+    "DOMAIN-SUFFIX,payments.googleapis.com",
+    "DOMAIN,tokenized.play.google.com",
+    "DOMAIN-SUFFIX,antigravity.google",
+    "DOMAIN-SUFFIX,antigravity-unleash.goog",
+    "DOMAIN-KEYWORD,cloudcode-pa",
+    "DOMAIN,aistudio.google.com",
+    "DOMAIN,makersuite.google.com",
+    "DOMAIN,generativelanguage.googleapis.com",
+    "DOMAIN,proactivebackend-pa.googleapis.com",
+    "DOMAIN,gemini.google.com",
+    "DOMAIN,notebooklm.google.com",
+    "DOMAIN-SUFFIX,notebooklm.google",
+    "DOMAIN,jules.google.com",
+    "DOMAIN-SUFFIX,labs.google",
+    "GEOSITE,google-gemini",
+    "DOMAIN,scholar.google.com",
+    "DOMAIN,scholar.google.com.hk",
+    "DOMAIN-SUFFIX,scholar.googleusercontent.com",
+    "GEOSITE,youtube",
+    "DOMAIN-SUFFIX,googlevideo.com",
+    "DOMAIN-SUFFIX,youtube.com",
+    "DOMAIN-SUFFIX,ytimg.com",
+    "DOMAIN-SUFFIX,youtu.be",
+    "DOMAIN-SUFFIX,google.co.jp",
+    "DOMAIN-SUFFIX,google.com",
+    "DOMAIN-SUFFIX,googleapis.com",
+    "DOMAIN-SUFFIX,gstatic.com",
+    "DOMAIN-SUFFIX,googleusercontent.com",
+    "DOMAIN-SUFFIX,ggpht.com",
+    "DOMAIN-SUFFIX,1e100.net",
+    "DOMAIN-SUFFIX,gmail.com",
+    "DOMAIN-SUFFIX,googlemail.com",
+    "DOMAIN-SUFFIX,googleapis.cn",
+    "DOMAIN-SUFFIX,gstatic.cn",
+    "DOMAIN-SUFFIX,recaptcha.net",
+    "DOMAIN-SUFFIX,gvt1.com",
+    "DOMAIN-SUFFIX,gvt2.com",
+    "DOMAIN-SUFFIX,gvt3.com",
+    "DOMAIN-SUFFIX,g.co",
+    "DOMAIN-SUFFIX,goo.gl",
+    "DOMAIN-SUFFIX,xn--ngstr-lra8j.com",
+    "GEOSITE,google"
+  ], googlePolicy);
 
-    // 10. 通用海外与国内兜底
-    "GEOSITE,github,Everything Else",
-    "GEOSITE,geolocation-!cn,Everything Else",
-    "GEOSITE,cn,DIRECT",
-    "IP-CIDR,91.108.0.0/16,Media (Except YouTube),no-resolve",
-    "IP-CIDR,149.154.160.0/20,Media (Except YouTube),no-resolve",
-    "IP-CIDR,185.76.151.0/24,Media (Except YouTube),no-resolve",
-    "IP-CIDR6,2001:b28:f23d::/48,Media (Except YouTube),no-resolve",
-    "IP-CIDR6,2001:b28:f23f::/48,Media (Except YouTube),no-resolve",
-    "IP-CIDR6,2001:67c:4e8::/48,Media (Except YouTube),no-resolve",
-    "GEOIP,telegram,Media (Except YouTube),no-resolve",
-    "GEOIP,google,Google JP or HK,no-resolve",
-    "GEOIP,CN,DIRECT",
-    "MATCH,Everything Else"
-  ];
+  // Bybit 固定进入专用策略组。
+  addConditions([
+    "GEOSITE,bybit",
+    "DOMAIN-SUFFIX,bybit.com",
+    "DOMAIN-SUFFIX,bytick.com",
+    "DOMAIN-SUFFIX,bycsi.com"
+  ], bybitPolicy);
 
+  // 安卓端保留 Firefox 专组，默认策略由组配置设为 DIRECT。
+  if (android) {
+    addConditions([
+      "DOMAIN-SUFFIX,firefox.com",
+      "DOMAIN-SUFFIX,mozilla.org",
+      "DOMAIN-SUFFIX,mozilla.com",
+      "DOMAIN-SUFFIX,mozilla.net",
+      "DOMAIN-SUFFIX,firefoxusercontent.com",
+      "DOMAIN-SUFFIX,mozgcp.net",
+      "DOMAIN-SUFFIX,mozaws.net",
+      "DOMAIN-SUFFIX,mozit.cloud",
+      "DOMAIN-SUFFIX,mozmail.com",
+      "DOMAIN-SUFFIX,mozilla.ai",
+      "DOMAIN-SUFFIX,getpocket.com",
+      "GEOSITE,mozilla"
+    ], "Firefox");
+  }
+
+  // ChatGPT 域名规则优先于 Windows 进程兜底。
+  addConditions([
+    "GEOSITE,openai",
+    "DOMAIN-SUFFIX,chatgpt.com",
+    "DOMAIN-SUFFIX,openai.com",
+    "DOMAIN-SUFFIX,oaistatic.com",
+    "DOMAIN-SUFFIX,oaiusercontent.com",
+    "DOMAIN-SUFFIX,livekit.cloud",
+    "DOMAIN-SUFFIX,sora.com"
+  ], "ChatGPT");
+
+  // 学术网站和图书馆域名均先于进程兜底，Google Scholar 已由上方优先接管。
+  addConditions([
+    "DOMAIN-SUFFIX,z-library.sk",
+    "DOMAIN-SUFFIX,1lib.sk",
+    "DOMAIN-SUFFIX,singlelogin.re",
+    "DOMAIN-KEYWORD,z-lib",
+    "DOMAIN-KEYWORD,sci-hub"
+  ], "Everything Else");
+
+  addDirectConditions([
+    "GEOSITE,category-scholar-cn",
+    "DOMAIN-SUFFIX,cnki.net",
+    "DOMAIN-SUFFIX,wanfangdata.com.cn",
+    "DOMAIN-SUFFIX,cqvip.com"
+  ]);
+
+  addConditions([
+    "DOMAIN-SUFFIX,nature.com",
+    "DOMAIN-SUFFIX,springernature.com",
+    "DOMAIN-SUFFIX,springer.com",
+    "DOMAIN-SUFFIX,rsc.org",
+    "DOMAIN-SUFFIX,sciencedirect.com",
+    "DOMAIN-SUFFIX,elsevier.com",
+    "DOMAIN-SUFFIX,els-cdn.com",
+    "DOMAIN-SUFFIX,wiley.com",
+    "DOMAIN-SUFFIX,acs.org",
+    "DOMAIN-SUFFIX,ieee.org",
+    "DOMAIN-SUFFIX,science.org",
+    "DOMAIN-SUFFIX,cell.com",
+    "DOMAIN-SUFFIX,tandfonline.com",
+    "DOMAIN-SUFFIX,mdpi.com",
+    "DOMAIN-SUFFIX,iop.org",
+    "DOMAIN-SUFFIX,aip.org",
+    "DOMAIN-SUFFIX,aps.org",
+    "DOMAIN-SUFFIX,oup.com",
+    "DOMAIN-SUFFIX,cambridge.org",
+    "DOMAIN-SUFFIX,webofscience.com",
+    "DOMAIN-SUFFIX,clarivate.com",
+    "DOMAIN-SUFFIX,endnote.com",
+    "DOMAIN-SUFFIX,arxiv.org",
+    "DOMAIN-SUFFIX,researchgate.net",
+    "GEOSITE,category-scholar-!cn"
+  ], "Academic Web");
+
+  // 国内常用站点、CDN 和 Steam 分类先于通用分流与 Windows 进程规则。
+  addDirectConditions([
+    "DOMAIN-SUFFIX,gewulab.com",
+    "DOMAIN-SUFFIX,chaoxing.com",
+    "DOMAIN-SUFFIX,xuetangx.com",
+    "DOMAIN-SUFFIX,icourse163.org",
+    "DOMAIN-SUFFIX,jinshuju.net",
+    "DOMAIN-SUFFIX,goofish.com",
+    "DOMAIN-SUFFIX,xiaohongshu.com",
+    "DOMAIN-SUFFIX,xhscdn.com",
+    "DOMAIN-SUFFIX,bilibili.com",
+    "DOMAIN-SUFFIX,hdslb.com",
+    "DOMAIN-SUFFIX,bilivideo.com",
+    "DOMAIN-SUFFIX,biliapi.net",
+    "DOMAIN-SUFFIX,aliyun.com",
+    "DOMAIN-SUFFIX,aliyuncs.com",
+    "DOMAIN-SUFFIX,doh.pub",
+    "DOMAIN-SUFFIX,alidns.com",
+    "GEOSITE,bilibili",
+    "GEOSITE,microsoft@cn",
+    "GEOSITE,steam@cn",
+    "GEOSITE,category-games@cn"
+  ]);
+  if (!android) {
+    addDirectConditions([
+      "GEOSITE,apple-cn",
+      "DOMAIN-SUFFIX,steamserver.net",
+      "DOMAIN-SUFFIX,steamcontent.com",
+      "DOMAIN-SUFFIX,dl.steam.clngaa.com",
+      "DOMAIN-SUFFIX,st.dl.eccdnx.com",
+      "DOMAIN-SUFFIX,st.dl.bscstorage.net",
+      "DOMAIN-SUFFIX,windowsupdate.com",
+      "DOMAIN-SUFFIX,delivery.mp.microsoft.com"
+    ]);
+  }
+
+  // Steam 非国区商店和服务进入通用代理组。
+  addRule("GEOSITE,steam", "Everything Else");
+
+  // 媒体域名先于进程兜底。
+  addConditions([
+    "GEOSITE,netflix",
+    "DOMAIN-SUFFIX,netflix.com",
+    "DOMAIN-SUFFIX,netflix.net",
+    "DOMAIN-SUFFIX,nflxvideo.net",
+    "DOMAIN-SUFFIX,nflximg.net",
+    "DOMAIN-SUFFIX,nflximg.com",
+    "DOMAIN-SUFFIX,nflxext.com",
+    "DOMAIN-SUFFIX,nflxso.net",
+    "GEOSITE,twitter",
+    "DOMAIN-SUFFIX,x.com",
+    "DOMAIN-SUFFIX,twitter.com",
+    "DOMAIN-SUFFIX,twimg.com",
+    "DOMAIN-SUFFIX,t.co",
+    "GEOSITE,telegram",
+    "DOMAIN-SUFFIX,t.me",
+    "DOMAIN-SUFFIX,telegram.org",
+    "DOMAIN-SUFFIX,telegram.me",
+    "DOMAIN-SUFFIX,tdesktop.com",
+    "DOMAIN-SUFFIX,telegra.ph",
+    "DOMAIN-SUFFIX,telesco.pe",
+    "GEOSITE,instagram",
+    "DOMAIN-SUFFIX,instagram.com",
+    "DOMAIN-SUFFIX,cdninstagram.com",
+    "DOMAIN-SUFFIX,instagr.am",
+    "DOMAIN-SUFFIX,fbcdn.net",
+    "GEOSITE,discord",
+    "DOMAIN-SUFFIX,discord.com",
+    "DOMAIN-SUFFIX,discord.gg",
+    "DOMAIN-SUFFIX,discord.media",
+    "DOMAIN-SUFFIX,discordapp.com",
+    "DOMAIN-SUFFIX,discordapp.net",
+    "GEOSITE,reddit",
+    "DOMAIN-SUFFIX,reddit.com",
+    "DOMAIN-SUFFIX,redd.it",
+    "DOMAIN-SUFFIX,redditmedia.com",
+    "DOMAIN-SUFFIX,redditstatic.com"
+  ], "Media (Except YouTube)");
+
+  // GitHub 属于明确业务分类，优先于 Codex 进程规则。
+  addRule("GEOSITE,github", "Everything Else");
+
+  // 先按域名区分国内外。避免较早的通用 IP 规则触发本地 DNS 解析。
+  addRule("GEOSITE,geolocation-!cn", "Everything Else");
+  addRule("GEOSITE,cn", "DIRECT");
+
+  // 地理 IP 数据含 google 与 telegram 分类。保留 no-resolve 避免额外解析。
+  addRule("GEOIP,telegram", "Media (Except YouTube)", "no-resolve");
+  addRule("GEOIP,google", googlePolicy, "no-resolve");
+
+  // Windows 进程规则只作为未命中明确业务分类时的兜底。
+  if (!android) {
+    addConditions([
+      "PROCESS-NAME,Typeless.exe",
+      "PROCESS-NAME,Weixin.exe",
+      "PROCESS-NAME,WeChat.exe",
+      "PROCESS-NAME,WeChatAppEx.exe",
+      "PROCESS-NAME,WXWork.exe",
+      "PROCESS-NAME,QQ.exe",
+      "PROCESS-NAME,GameViewer.exe",
+      "PROCESS-NAME,GameViewerServer.exe",
+      "PROCESS-NAME,GameViewerService.exe",
+      "PROCESS-NAME,ToDesk.exe",
+      "PROCESS-NAME,ToDesk_Service.exe",
+      "PROCESS-NAME,localsend_app.exe",
+      "PROCESS-NAME,BaiduNetdisk.exe",
+      "PROCESS-NAME,aDrive.exe",
+      "PROCESS-NAME,quark.exe",
+      "PROCESS-NAME,wps.exe",
+      "PROCESS-NAME,wpscloudsvr.exe",
+      "PROCESS-NAME,wemeetapp.exe",
+      "PROCESS-NAME,HuyaClient.exe",
+      "PROCESS-NAME,HuyaSvc.exe",
+      "PROCESS-NAME,哔哩哔哩.exe"
+    ], "DIRECT");
+
+    addConditions([
+      "PROCESS-NAME,ChatGPT.exe",
+      "PROCESS-NAME,codex.exe",
+      "PROCESS-NAME,codex-code-mode-host.exe",
+      "PROCESS-NAME,codex-voice-host.exe"
+    ], "ChatGPT");
+
+    addConditions([
+      "PROCESS-NAME,Z-Library.exe"
+    ], "Everything Else");
+
+    addConditions([
+      "PROCESS-NAME,Telegram.exe",
+      "PROCESS-NAME,Discord.exe"
+    ], "Media (Except YouTube)");
+  }
+
+  // 国内 IP 作为最后的解析兜底，避免它提前触发大批域名解析。
+  addRule("GEOIP,CN", "DIRECT");
+
+  // 未分类 UDP 先尝试通用出口。若其不支持 UDP，再明确拒绝。
+  rules.push("NETWORK,udp,Everything Else");
+  rules.push("NETWORK,udp,REJECT");
+  rules.push("MATCH,Everything Else");
+
+  return rules;
+}
+
+// 保留原始代理、协议参数以及客户端管理的 TUN 等字段。
+function main(config) {
+  var nodes = classifyNodes(config);
+  var groups = buildGroups(nodes, isAndroid);
+  var network = buildNetwork(isAndroid);
+  var rules = buildRules(isAndroid);
+
+  // Mihomo 的节点与策略组共享名称空间，提前给出可定位的错误。
+  var groupNames = Object.create(null);
+  groups.forEach(function (group) { groupNames[group.name] = true; });
+  config.proxies.forEach(function (proxy) {
+    if (proxy && groupNames[proxy.name]) {
+      throw new Error("订阅节点与策略组重名，请先修改节点名称：" + proxy.name);
+    }
+  });
+
+  config["proxy-groups"] = groups;
+  config.dns = network.dns;
+  config.sniffer = network.sniffer;
+  config.rules = rules;
   return config;
 }

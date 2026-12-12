@@ -1,0 +1,138 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const { bundle } = require('../build');
+
+const builtin = new Set(['DIRECT', 'REJECT']);
+const media = 'Media (Except YouTube)';
+const sample = [
+  ['韩国 *5', 'KR'], ['JP 01 5倍', 'JP'], ['香港 0.2x', 'HK'], ['SG 1x', 'SG'],
+  ['日本东京 02', 'JP'], ['KR 1x', 'KR'], ['俄罗斯 01', 'RU'], ['澳门', 'MO'],
+  ['高速 01', ''], ['日本→香港', ''],
+];
+
+function profile(names) {
+  return {
+    proxies: names.map((name, i) => ({ name, type: 'socks5', server: '127.0.0.1', port: 10000 + i })),
+    tun: { enable: false }, mode: 'rule', 'find-process-mode': 'strict',
+    rules: ['MATCH,DIRECT'], 'proxy-groups': [{ name: '原组', type: 'select', proxies: ['DIRECT'] }],
+  };
+}
+
+function index(config) {
+  return new Map(config['proxy-groups'].map(g => [g.name, g]));
+}
+
+// 沿手动、自动、嵌套组的所有出口验证，不仅检查当前首选。
+function checkGraph(config) {
+  const groups = index(config);
+  assert.equal(groups.size, config['proxy-groups'].length);
+  const names = new Set(config.proxies.map(p => p.name));
+  const cache = new Map();
+  function leaves(key, visiting = new Set()) {
+    if (cache.has(key)) return cache.get(key);
+    if (builtin.has(key) || names.has(key)) return new Set([key]);
+    assert.ok(!visiting.has(key), '策略组循环 ' + key);
+    const g = groups.get(key);
+    assert.ok(g, '引用不存在 ' + key);
+    assert.ok(g.proxies.length > 0, '空策略组 ' + key);
+    assert.equal(g.proxies.length, new Set(g.proxies).size);
+    visiting.add(key);
+    const result = new Set();
+    for (const child of g.proxies) for (const v of leaves(child, visiting)) result.add(v);
+    visiting.delete(key);
+    cache.set(key, result);
+    return result;
+  }
+  for (const name of groups.keys()) leaves(name);
+  for (const rule of config.rules) {
+    const target = rule.replace(/,no-resolve$/, '').split(',').at(-1);
+    assert.ok(builtin.has(target) || groups.has(target), rule);
+  }
+  return leaves;
+}
+
+for (const platform of ['Windows', 'Android']) {
+  const mobile = platform === 'Android';
+  const file = path.join(__dirname, '..', 'FlClash_Override_' + platform + '.js');
+  const code = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
+  const main = vm.runInNewContext(code + '\nmain', Object.create(null));
+  const run = input => JSON.parse(JSON.stringify(main(input)));
+  const bybit = mobile ? '🇰🇷 Bybit' : 'Bybit';
+  const strict = {
+    'Google JP': region => region === 'JP',
+    ChatGPT: region => !!region && !['HK', 'MO', 'RU'].includes(region),
+    [bybit]: region => region === 'KR',
+  };
+
+  test(platform + ' 构建一致、保留原始协议和客户端字段、二次执行不改变结果', () => {
+    assert.equal(code, bundle(platform));
+    const input = profile(sample.map(([name]) => name));
+    input.proxies[0] = { ...input.proxies[0], type: 'hysteria2', password: 'fixture', udp: true };
+    input['proxy-providers'] = { provider: { type: 'file', path: './example.yaml' } };
+    const orig = structuredClone(input);
+    const out = run(input);
+    for (const key of ['proxies', 'tun', 'mode', 'find-process-mode', 'proxy-providers']) {
+      assert.deepEqual(out[key], orig[key]);
+    }
+    assert.deepEqual(run(structuredClone(out)), out);
+    assert.equal(index(out).has('Firefox'), mobile);
+    assert.equal(index(out).has('原组'), false);
+    for (const group of out['proxy-groups']) {
+      assert.doesNotMatch(group.name, /HK|Google JP or HK/);
+      if (group.type === 'select') continue;
+      assert.equal(group['expected-status'], '204');
+      assert.equal(group.timeout, 3000);
+      assert.equal(group.lazy, true);
+      assert.equal(group.interval, (group.type === 'fallback' ? 300 : 600) * (mobile ? 2 : 1));
+    }
+  });
+
+  test(platform + ' 价格档优先，ChatGPT 同档日本优先，韩国和日本分别独立回退', () => {
+    const groups = index(run(profile(sample.map(([name]) => name))));
+    const automatic = group => groups.get(groups.get(group).proxies[0]);
+    for (const name of Object.keys(strict)) assert.equal(automatic(name).type, 'fallback');
+    assert.deepEqual(automatic('Google JP').proxies, ['日本东京 02', 'JP 01 5倍']);
+    assert.deepEqual(automatic(bybit).proxies, ['KR 1x', '韩国 *5']);
+    assert.deepEqual(automatic('ChatGPT').proxies,
+      ['日本东京 02', 'SG 1x', 'KR 1x', 'JP 01 5倍', '韩国 *5']);
+    const onlyExpensiveJapan = index(run(profile(['JP 5倍', 'SG 1x'])));
+    const firstPool = name => onlyExpensiveJapan.get(onlyExpensiveJapan.get(name).proxies[0]).proxies;
+    assert.deepEqual(firstPool('Google JP'), ['JP 5倍']);
+    assert.deepEqual(firstPool('ChatGPT'), ['SG 1x', 'JP 5倍']);
+  });
+
+  test(platform + ' 媒体先测速低倍率，普通节点兜底，禁止自动跳到高倍率', () => {
+    const config = run(profile(['JP 3x', 'SG 1x', '香港 0.5x', '韩国 0.2x', '美国 1.5x', '未知 0.1x']));
+    const groups = index(config);
+    const first = groups.get(media).proxies[0];
+    const backup = groups.get(first);
+    assert.equal(backup.type, 'fallback');
+    const low = groups.get(backup.proxies[0]);
+    assert.equal(low.type, 'url-test');
+    assert.deepEqual(low.proxies, ['香港 0.5x', '韩国 0.2x']);
+    assert.deepEqual(backup.proxies.slice(1), ['SG 1x', '美国 1.5x']);
+    assert.equal(index(run(profile(['JP 2x']))).get(media).proxies[0], 'REJECT');
+  });
+
+  test(platform + ' 逐一验证 255 种非空订阅组合的全部专组路径与组引用', () => {
+    for (let mask = 1; mask < 256; mask++) {
+      const rows = sample.slice(0, 8).filter((_, i) => mask & (1 << i)).concat(sample.slice(8));
+      const config = run(profile(rows.map(([name]) => name)));
+      const leaves = checkGraph(config);
+      for (const [group, allow] of Object.entries(strict)) {
+        const expected = rows.filter(([, r]) => allow(r)).map(([n]) => n);
+        assert.deepEqual(leaves(group), new Set([...expected, 'REJECT']), group + ' mask=' + mask);
+        if (!expected.length) assert.deepEqual(index(config).get(group).proxies, ['REJECT']);
+      }
+    }
+  });
+
+  test(platform + ' 缺少内联节点或订阅节点与业务组重名时明确报错', () => {
+    assert.throws(() => run({ 'proxy-providers': { p: { type: 'file' } } }), /provider/i);
+    assert.throws(() => run(profile(['Google JP', 'JP 01'])), /重名/);
+    assert.throws(() => run(profile(['ChatGPT', 'KR 01'])), /重名/);
+  });
+}
