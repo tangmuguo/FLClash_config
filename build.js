@@ -5,10 +5,24 @@ const vm = require('node:vm');
 
 const parts = ['nodes', 'groups', 'network', 'rules', 'main'];
 const platforms = ['Windows', 'Android'];
+const SCRIPT_VERSION = '1.0.0';
+const REPO_URL = 'https://github.com/tangmuguo/FLClash_config';
+const RAW_BASE_URL = 'https://raw.githubusercontent.com/tangmuguo/FLClash_config/main';
 
 function bundle(platform) {
+  const file = 'FlClash_Override_' + platform + '.js';
+  const rawUrl = RAW_BASE_URL + '/' + file;
   const heading = [
-    '// FlClash 分流覆写 · ' + platform,
+    '// ==UserScript==',
+    '// @name         FlClash 分流覆写 · ' + platform,
+    '// @namespace    ' + REPO_URL,
+    '// @version      ' + SCRIPT_VERSION,
+    '// @author       tangmuguo',
+    '// @description  FlClash ' + platform + ' 端分流覆写脚本',
+    '// @url          ' + rawUrl,
+    '// @updateURL    ' + rawUrl,
+    '// @downloadURL  ' + rawUrl,
+    '// ==/UserScript==',
     '// 由 node build.js 生成。请编辑 src/ 中的源码并重新构建。',
     'var isAndroid = ' + (platform === 'Android') + ';',
   ].join('\n');

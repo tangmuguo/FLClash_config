@@ -1,4 +1,13 @@
-// FlClash 分流覆写 · Windows
+// ==UserScript==
+// @name         FlClash 分流覆写 · Windows
+// @namespace    https://github.com/tangmuguo/FLClash_config
+// @version      1.0.0
+// @author       tangmuguo
+// @description  FlClash Windows 端分流覆写脚本
+// @url          https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Windows.js
+// @updateURL    https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Windows.js
+// @downloadURL  https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Windows.js
+// ==/UserScript==
 // 由 node build.js 生成。请编辑 src/ 中的源码并重新构建。
 var isAndroid = false;
 
