@@ -9,7 +9,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 ## 升级与使用
 
-1. 在 FlClash 的「工具 → 自定义配置资源 → 脚本」中导入或更新对应的 JS（支持本地导入，或直接通过下方 GitHub Raw URL 导入；脚本头部已包含 `@url`、`@updateURL`、`@downloadURL` 与 `@version` 元数据用于自动/手动检查更新），并在订阅的「扩展」中选择「脚本」绑定。菜单名称可能因版本不同略有差异。
+1. 在 FlClash 的「工具 → 自定义配置资源 → 脚本」中导入或更新对应的 JS（支持本地导入，或直接通过下方 GitHub Raw URL 导入），并在订阅的「扩展」中选择「脚本」绑定。菜单名称可能因版本不同略有差异。
    - **Windows**：`https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Windows.js`
    - **Android**：`https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Android.js`
 2. 选择**规则模式**。客户端的全局或直连模式会绕过分流。检查额外置顶规则，取消与脚本冲突的 DNS、嗅探覆写项。开启 GeoSite、GeoIP 资源自动更新。

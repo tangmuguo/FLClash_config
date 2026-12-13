@@ -1,13 +1,4 @@
-// ==UserScript==
-// @name         FlClash 分流覆写 · Android
-// @namespace    https://github.com/tangmuguo/FLClash_config
-// @version      1.0.0
-// @author       tangmuguo
-// @description  FlClash Android 端分流覆写脚本
-// @url          https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Android.js
-// @updateURL    https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Android.js
-// @downloadURL  https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Android.js
-// ==/UserScript==
+// FlClash 分流覆写 · Android
 // 由 node build.js 生成。请编辑 src/ 中的源码并重新构建。
 var isAndroid = true;
 
