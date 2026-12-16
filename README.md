@@ -4,7 +4,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 | 平台 | 导入文件 | 平台特有行为 |
 | --- | --- | --- |
-| Windows | [FlClash_Override_Windows.js](./FlClash_Override_Windows.js) | 业务域名优先于进程规则，保留 IDM 更新阻断、Windows Update 与 Steam 下载直连、系统 Hosts 和桌面图标 |
+| Windows | [FlClash_Override_Windows.js](./FlClash_Override_Windows.js) | 业务域名优先于进程规则，保留 IDM 更新阻断、Windows Update 直连、系统 Hosts 和桌面图标 |
 | Android | [FlClash_Override_Android.js](./FlClash_Override_Android.js) | Mozilla 服务独立分组，保留手机厂商连通性检测例外，延长后台测速间隔 |
 
 ## 升级与使用
@@ -23,6 +23,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 - **Windows**　需要接管非系统代理流量时开启 TUN，栈模式可选 mixed。需要进程兜底时将「查找进程」设为 strict 或 always。TUN、MTU、IPv6 和进程查找由客户端控制。
 - **Android**　开启 VPN 和 DNS 劫持，栈模式可选 mixed。进程查找可关闭。关闭「允许应用绕过 VPN」。被访问控制排除的应用不会经过任何脚本规则，包括内置浏览器打开的链接。需要执行专组限制的应用应由 VPN 接管。
 - **两端**　脚本不改变系统路由。若客户端覆盖 DNS、启用额外 DNS 或系统外的加密解析，需单独核查实际解析路径。
+- **游戏与下载**　两端均按通用规则处理游戏平台流量，不设专用分流或 DNS 例外。Steam 下载可能消耗代理流量，大文件下载前可在连接列表检查实际出口。使用 UU 加速器玩 CS2 时，先关闭 FlClash 并确认 TUN 已停用，再开启 UU 加速，启动 Steam 和完美或 5E 平台。
 
 ## 策略组与回退顺序
 

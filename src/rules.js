@@ -193,7 +193,7 @@ function buildRules(isAndroid) {
     "GEOSITE,category-scholar-!cn"
   ], "Academic Web");
 
-  // 国内常用站点、CDN 和 Steam 分类先于通用分流与 Windows 进程规则。
+  // 国内常用站点和 CDN 先于通用分流与 Windows 进程规则。
   addDirectConditions([
     "DOMAIN-SUFFIX,gewulab.com",
     "DOMAIN-SUFFIX,chaoxing.com",
@@ -212,25 +212,15 @@ function buildRules(isAndroid) {
     "DOMAIN-SUFFIX,doh.pub",
     "DOMAIN-SUFFIX,alidns.com",
     "GEOSITE,bilibili",
-    "GEOSITE,microsoft@cn",
-    "GEOSITE,steam@cn",
-    "GEOSITE,category-games@cn"
+    "GEOSITE,microsoft@cn"
   ]);
   if (!android) {
     addDirectConditions([
       "GEOSITE,apple-cn",
-      "DOMAIN-SUFFIX,steamserver.net",
-      "DOMAIN-SUFFIX,steamcontent.com",
-      "DOMAIN-SUFFIX,dl.steam.clngaa.com",
-      "DOMAIN-SUFFIX,st.dl.eccdnx.com",
-      "DOMAIN-SUFFIX,st.dl.bscstorage.net",
       "DOMAIN-SUFFIX,windowsupdate.com",
       "DOMAIN-SUFFIX,delivery.mp.microsoft.com"
     ]);
   }
-
-  // Steam 非国区商店和服务进入通用代理组。
-  addRule("GEOSITE,steam", "Everything Else");
 
   // 媒体域名先于进程兜底。
   addConditions([

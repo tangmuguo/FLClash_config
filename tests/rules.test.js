@@ -53,6 +53,17 @@ test("returns ES5 rule arrays with platform-specific policy names", function () 
   assert.equal(android.indexOf("GEOSITE,apple-cn,DIRECT"), -1);
 });
 
+test("both platforms leave game traffic to general routing", function () {
+  [false, true].forEach(function (android) {
+    var rules = buildRules(android);
+    assert.doesNotMatch(rules.join("\n"), /steam|category-games|st\.dl\.(eccdnx\.com|bscstorage\.net)|5eplay|wmpvp|perfectworld|cs2\.exe/i);
+    indexOfRule(rules, "GEOSITE,geolocation-!cn,Everything Else");
+    indexOfRule(rules, "GEOSITE,cn,DIRECT");
+    indexOfRule(rules, "GEOIP,CN,DIRECT");
+    assert.equal(rules[rules.length - 1], "MATCH,Everything Else");
+  });
+});
+
 test("keeps subscription domains unique and IDM blocking Windows-only", function () {
   var windows = buildRules(false);
   var android = buildRules(true);

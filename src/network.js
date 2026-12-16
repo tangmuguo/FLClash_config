@@ -33,8 +33,6 @@ function buildNetwork(isAndroid) {
 
   if (isAndroid) {
     fakeIpFilter.push("+.use-application-dns.net");
-  } else {
-    fakeIpFilter.push("+.srv.nintendo.net");
   }
 
   fakeIpFilter.push("+.resolver.arpa");
@@ -60,7 +58,7 @@ function buildNetwork(isAndroid) {
   nameserverPolicy["+.resolver.arpa"] = "rcode://name_error";
   if (isAndroid) nameserverPolicy["+.use-application-dns.net"] = "rcode://name_error";
   nameserverPolicy["geosite:private"] = "system";
-  var domesticSites = ["cn", "steam@cn", "microsoft@cn"];
+  var domesticSites = ["cn", "microsoft@cn"];
   if (!isAndroid) domesticSites.push("apple-cn");
   domesticSites.forEach(function (site) {
     nameserverPolicy["geosite:" + site] = domestic.slice();

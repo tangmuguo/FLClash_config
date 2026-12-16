@@ -74,7 +74,9 @@ test("shared domestic, proxy-node and default DNS paths are preserved", () => {
     assert.deepEqual(dns["direct-nameserver"], expectedDirectServers);
     assert.deepEqual(dns["proxy-server-nameserver"], expectedNodeServers);
     assert.deepEqual(policy["geosite:cn"], expectedDomesticPolicy);
-    assert.deepEqual(policy["geosite:steam@cn"], expectedDomesticPolicy);
+    assert.equal(policy["geosite:steam@cn"], undefined);
+    lacks(dns["fake-ip-filter"], "+.srv.nintendo.net");
+    has(dns["fake-ip-filter"], "+.stun.*.*");
     assert.deepEqual(policy["geosite:microsoft@cn"], expectedDomesticPolicy);
     assert.deepEqual(dns.nameserver, [
       "https://doh.pub/dns-query#DIRECT",
@@ -84,7 +86,7 @@ test("shared domestic, proxy-node and default DNS paths are preserved", () => {
   });
 });
 
-test("Windows retains its hosts, connectivity, Nintendo, Apple and push exceptions", () => {
+test("Windows retains its hosts, connectivity, Apple and push exceptions", () => {
   const result = buildNetwork(false);
   const filter = result.dns["fake-ip-filter"];
   const policy = result.dns["nameserver-policy"];
@@ -94,8 +96,7 @@ test("Windows retains its hosts, connectivity, Nintendo, Apple and push exceptio
     "localhost.ptlogin2.qq.com",
     "localhost.sec.qq.com",
     "+.msftconnecttest.com",
-    "+.msftncsi.com",
-    "+.srv.nintendo.net"
+    "+.msftncsi.com"
   ].forEach((item) => has(filter, item));
   assert.deepEqual(policy["geosite:apple-cn"], [
     "https://doh.pub/dns-query#DIRECT",
@@ -127,7 +128,6 @@ test("Android retains its Mozilla and device connectivity exceptions", () => {
   assert.equal(policy["+.use-application-dns.net"], "rcode://name_error");
   lacks(filter, "localhost.ptlogin2.qq.com");
   lacks(filter, "+.msftconnecttest.com");
-  lacks(filter, "+.srv.nintendo.net");
   lacks(result.sniffer["skip-domain"], "+.push.apple.com");
   assert.equal(policy["geosite:apple-cn"], undefined);
 });
