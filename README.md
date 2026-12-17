@@ -29,6 +29,8 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 表中省略 Android 部分组名前的图标。候选为空的自动组不会生成。
 
+两端的 Bybit 组名均无国旗前缀。更新后请重新核对该组的选择，订阅中的节点名称和旗帜保持原样。
+
 | 业务 | Windows 默认 | Android 默认 | 选路范围 |
 | --- | --- | --- | --- |
 | Everything Else | Global Smart | Lowest Ping Auto | 普通海外流量。Global Smart 允许全部有效节点，含高倍率和地区未知节点 |

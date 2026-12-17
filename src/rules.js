@@ -2,7 +2,7 @@
 function buildRules(isAndroid) {
   var android = isAndroid === true;
   var googlePolicy = "Google JP";
-  var bybitPolicy = android ? "Bybit" : "Bybit";
+  var bybitPolicy = "Bybit";
   var rules = [];
 
   // 每一条专组规则自动附加同条件的 UDP 阻断，避免遗漏新增域名或进程。

@@ -151,7 +151,7 @@ function buildGroups(nodes, isAndroid) {
   var fallbacks = [];
   var tests = [];
   var japan = isAndroid ? "🇯🇵 Japan Fallback" : "Japan Fallback";
-  var bybit = isAndroid ? "Bybit" : "Bybit";
+  var bybit = "Bybit";
   var fastest = isAndroid ? "⚡ Lowest Ping Auto" : "Lowest Ping Auto";
   var fastestJP = isAndroid ? "🇯🇵⚡ Lowest Ping Auto JP" : "Lowest Ping Auto JP";
   var cheap = isAndroid ? "💰 Low-Cost Auto" : "Low-Cost Auto";
@@ -230,7 +230,8 @@ function buildGroups(nodes, isAndroid) {
   var mediaDefault = normal.length ? mediaBackup : low.length ? cheap : "REJECT";
   select(media, [mediaDefault].concat(low, normal, general), mediaIcon);
   if (isAndroid) select("Firefox", ["DIRECT", general].concat(jpOptions, names(jp)));
-  restricted(bybit, bybitPool, [], bybitIcon);
+  var bybitOptions = [];
+  restricted(bybit, bybitPool, bybitOptions, bybitIcon);
   select("Academic Web", ["DIRECT", general].concat(names(jp.slice(0, 5))), qure + "Scholar.png");
 
   probe("Global Fallback", autoPool(nodes), "https://img.icons8.com/fluency/96/shield.png");
@@ -401,7 +402,7 @@ function buildNetwork(isAndroid) {
 function buildRules(isAndroid) {
   var android = isAndroid === true;
   var googlePolicy = "Google JP";
-  var bybitPolicy = android ? "Bybit" : "Bybit";
+  var bybitPolicy = "Bybit";
   var rules = [];
 
   // 每一条专组规则自动附加同条件的 UDP 阻断，避免遗漏新增域名或进程。
