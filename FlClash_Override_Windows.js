@@ -151,7 +151,7 @@ function buildGroups(nodes, isAndroid) {
   var fallbacks = [];
   var tests = [];
   var japan = isAndroid ? "🇯🇵 Japan Fallback" : "Japan Fallback";
-  var bybit = isAndroid ? "🇰🇷 Bybit" : "Bybit";
+  var bybit = isAndroid ? "Bybit" : "Bybit";
   var fastest = isAndroid ? "⚡ Lowest Ping Auto" : "Lowest Ping Auto";
   var fastestJP = isAndroid ? "🇯🇵⚡ Lowest Ping Auto JP" : "Lowest Ping Auto JP";
   var cheap = isAndroid ? "💰 Low-Cost Auto" : "Low-Cost Auto";
@@ -401,7 +401,7 @@ function buildNetwork(isAndroid) {
 function buildRules(isAndroid) {
   var android = isAndroid === true;
   var googlePolicy = "Google JP";
-  var bybitPolicy = android ? "🇰🇷 Bybit" : "Bybit";
+  var bybitPolicy = android ? "Bybit" : "Bybit";
   var rules = [];
 
   // 每一条专组规则自动附加同条件的 UDP 阻断，避免遗漏新增域名或进程。

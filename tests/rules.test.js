@@ -40,7 +40,7 @@ test("returns ES5 rule arrays with platform-specific policy names", function () 
   assert.equal(Array.isArray(windows), true);
   assert.equal(Array.isArray(android), true);
   assert.ok(windows.indexOf("DOMAIN-SUFFIX,bybit.com,Bybit") >= 0);
-  assert.ok(android.indexOf("DOMAIN-SUFFIX,bybit.com,🇰🇷 Bybit") >= 0);
+  assert.ok(android.indexOf("DOMAIN-SUFFIX,bybit.com,Bybit") >= 0);
   assert.ok(windows.indexOf("DOMAIN,pay.google.com,Google JP") >= 0);
   assert.ok(android.indexOf("DOMAIN,pay.google.com,Google JP") >= 0);
   assert.equal(windows.some(function (rule) {
@@ -129,7 +129,7 @@ test("places domain and GeoIP categories before process rules and CN IP fallback
 test("pairs every protected policy route with an adjacent UDP reject rule", function () {
   var platforms = [
     { rules: buildRules(false), bybit: "Bybit" },
-    { rules: buildRules(true), bybit: "🇰🇷 Bybit" }
+    { rules: buildRules(true), bybit: "Bybit" }
   ];
 
   platforms.forEach(function (platform) {

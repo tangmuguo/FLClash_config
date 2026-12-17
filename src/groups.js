@@ -7,7 +7,7 @@ function buildGroups(nodes, isAndroid) {
   // @android
   var korea = isAndroid ? "🇰🇷 Korea Fallback" : "Korea Fallback";
   // @endandroid
-  var bybit = isAndroid ? "🇰🇷 Bybit" : "Bybit";
+  var bybit = isAndroid ? "Bybit" : "Bybit";
   var fastest = isAndroid ? "⚡ Lowest Ping Auto" : "Lowest Ping Auto";
   var fastestJP = isAndroid ? "🇯🇵⚡ Lowest Ping Auto JP" : "Lowest Ping Auto JP";
   var cheap = isAndroid ? "💰 Low-Cost Auto" : "Low-Cost Auto";
@@ -90,7 +90,7 @@ function buildGroups(nodes, isAndroid) {
   select(media, [mediaDefault].concat(low, normal, general), mediaIcon);
   if (isAndroid) select("Firefox", ["DIRECT", general].concat(jpOptions, names(jp)));
   // @android
-  restricted(bybit, isAndroid ? bybitPool : kr, [isAndroid ? "🇰🇷 Bybit Fallback" : korea], bybitIcon);
+  restricted(bybit, isAndroid ? bybitPool : kr, [isAndroid ? "Bybit Fallback" : korea], bybitIcon);
   // @endandroid
   // @windows
   restricted(bybit, bybitPool, [], bybitIcon);
@@ -102,7 +102,7 @@ function buildGroups(nodes, isAndroid) {
   probe(ai, names(chat), chatIcon);
   // @android
   if (!isAndroid) probe(korea, names(kr), bybitIcon);
-  if (isAndroid) probe("🇰🇷 Bybit Fallback", names(bybitPool), bybitIcon);
+  if (isAndroid) probe("Bybit Fallback", names(bybitPool), bybitIcon);
   // @endandroid
   if (normal.length) probe(mediaBackup, (low.length ? [cheap] : []).concat(normal), mediaIcon);
   probe(fastest, autoPool(nodes), qure + "Auto.png", 50);

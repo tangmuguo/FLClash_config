@@ -61,7 +61,7 @@ for (const platform of ['Windows', 'Android']) {
   const code = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   const main = vm.runInNewContext(code + '\nmain', Object.create(null));
   const run = input => JSON.parse(JSON.stringify(main(input)));
-  const bybit = mobile ? '🇰🇷 Bybit' : 'Bybit';
+  const bybit = mobile ? 'Bybit' : 'Bybit';
   const strict = {
     'Google JP': region => region === 'JP',
     ChatGPT: region => !!region && !['HK', 'MO', 'RU'].includes(region),
@@ -137,7 +137,7 @@ for (const platform of ['Windows', 'Android']) {
         const manual = groups.get(bybit).proxies;
         assert.deepEqual(new Set(manual.filter(n => allowed.includes(n))), new Set(allowed));
         assert.equal(groups.has(mobile ? '🇰🇷 Korea Fallback' : 'Korea Fallback'), false);
-        assert.equal(manual[0], mobile ? '🇰🇷 Bybit Fallback' : 'Bybit Smart');
+        assert.equal(manual[0], mobile ? 'Bybit Fallback' : 'Bybit Smart');
         assert.equal(manual.length, allowed.length + 2);
         if (!mobile) {
           assert.deepEqual(groups.get('Bybit Smart').proxies, allowed);
