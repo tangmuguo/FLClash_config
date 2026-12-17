@@ -34,7 +34,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 | Everything Else | Lowest Ping Auto | 普通海外流量。自动组优先使用低于 2 倍的节点，订阅完全没有此档节点时才使用高倍率。可手选节点、Global Fallback 或 DIRECT |
 | Google JP | Japan Fallback | 仅日本。含账号、支付、Play、YouTube、Gemini、Google Scholar。可手选日本节点或日本测速组 |
 | ChatGPT | ChatGPT Fallback | 地区明确且排除港澳俄。低于 2 倍的日本 → 同档其他允许地区 → 高倍率日本 → 高倍率其他允许地区 |
-| Bybit | Korea Fallback | 仅韩国。无合格节点时只提供 REJECT |
+| Bybit | Android：Bybit Fallback；Windows：Korea Fallback | Android 支持韩国、台湾、马来西亚、越南、泰国、菲律宾、印尼、澳大利亚、新西兰、阿联酋、巴西、阿根廷、墨西哥、土耳其和瑞士；Windows 仅韩国。无合格节点时只提供 REJECT |
 | Media (Except YouTube) | Media Fallback 或 Low-Cost Auto | Netflix、X、Telegram、Instagram、Discord、Reddit 等。先在低于 1 倍的节点中测速，全挂后按顺序尝试 1 倍至低于 2 倍的普通节点 |
 | Academic Web | DIRECT | 外文学术期刊默认直连，校外可手选 Everything Else 或日本节点。中文期刊和校园网直连 |
 | Firefox（仅 Android） | DIRECT | 仅 Mozilla 生态域名，包括账号同步和插件商店。浏览器访问的其他网站按目标网站归组 |

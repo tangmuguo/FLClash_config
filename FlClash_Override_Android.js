@@ -213,6 +213,8 @@ function buildGroups(nodes, isAndroid) {
 
   var jp = byPrice(nodes.filter(function (node) { return node.region === "JP"; }));
   var kr = byPrice(nodes.filter(function (node) { return node.region === "KR"; }));
+  var bybitRegions = ["KR", "TW", "MY", "VN", "TH", "PH", "ID", "AU", "NZ", "AE", "BR", "AR", "MX", "TR", "CH"];
+  var bybitPool = byPrice(nodes.filter(function (node) { return bybitRegions.indexOf(node.region) !== -1; }));
   var aiOthers = nodes.filter(function (node) {
     return node.region && ["JP", "HK", "MO", "RU"].indexOf(node.region) === -1;
   });
@@ -230,13 +232,14 @@ function buildGroups(nodes, isAndroid) {
   var mediaDefault = normal.length ? mediaBackup : low.length ? cheap : "REJECT";
   select(media, [mediaDefault].concat(low, normal, general), mediaIcon);
   if (isAndroid) select("Firefox", ["DIRECT", general].concat(jpOptions, names(jp)));
-  restricted(bybit, kr, [korea], bybitIcon);
+  restricted(bybit, isAndroid ? bybitPool : kr, [isAndroid ? "🇰🇷 Bybit Fallback" : korea], bybitIcon);
   select("Academic Web", ["DIRECT", general].concat(names(jp.slice(0, 5))), qure + "Scholar.png");
 
   probe("Global Fallback", autoPool(nodes), "https://img.icons8.com/fluency/96/shield.png");
   probe(japan, names(jp), qure + "Japan.png");
   probe(ai, names(chat), chatIcon);
-  probe(korea, names(kr), bybitIcon);
+  if (!isAndroid) probe(korea, names(kr), bybitIcon);
+  if (isAndroid) probe("🇰🇷 Bybit Fallback", names(bybitPool), bybitIcon);
   if (normal.length) probe(mediaBackup, (low.length ? [cheap] : []).concat(normal), mediaIcon);
   probe(fastest, autoPool(nodes), qure + "Auto.png", 50);
   probe(fastestJP, autoPool(jp), qure + "Japan.png", 100);
