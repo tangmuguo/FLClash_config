@@ -12,8 +12,15 @@ function bundle(platform) {
     '// 由 node build.js 生成。请编辑 src/ 中的源码并重新构建。',
     'var isAndroid = ' + (platform === 'Android') + ';',
   ].join('\n');
-  const body = parts.map(name => fs.readFileSync(path.join(__dirname, 'src', name + '.js'), 'utf8')
-    .replace(/\r\n/g, '\n').trimEnd());
+  const body = parts.map(name => {
+    const source = fs.readFileSync(path.join(__dirname, 'src', name + '.js'), 'utf8')
+      .replace(/\r\n/g, '\n').trimEnd();
+    // 仅将对应平台的代码块写入独立脚本，避免移动端引入 Concord 专用组。
+    const result = source.replace(/^[ \t]*\/\/ @(windows|android)\n([\s\S]*?)^[ \t]*\/\/ @end\1\n/gm,
+      (_, target, block) => platform.toLowerCase() === target ? block : '');
+    if (/^\s*\/\/ @(end)?(windows|android)/m.test(result)) throw new Error(name + ' 平台标记未配对');
+    return result;
+  });
   return [heading, ...body].join('\n\n') + '\n';
 }
 

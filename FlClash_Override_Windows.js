@@ -151,7 +151,6 @@ function buildGroups(nodes, isAndroid) {
   var fallbacks = [];
   var tests = [];
   var japan = isAndroid ? "🇯🇵 Japan Fallback" : "Japan Fallback";
-  var korea = isAndroid ? "🇰🇷 Korea Fallback" : "Korea Fallback";
   var bybit = isAndroid ? "🇰🇷 Bybit" : "Bybit";
   var fastest = isAndroid ? "⚡ Lowest Ping Auto" : "Lowest Ping Auto";
   var fastestJP = isAndroid ? "🇯🇵⚡ Lowest Ping Auto JP" : "Lowest Ping Auto JP";
@@ -212,7 +211,6 @@ function buildGroups(nodes, isAndroid) {
   }
 
   var jp = byPrice(nodes.filter(function (node) { return node.region === "JP"; }));
-  var kr = byPrice(nodes.filter(function (node) { return node.region === "KR"; }));
   var bybitRegions = ["KR", "TW", "MY", "VN", "TH", "PH", "ID", "AU", "NZ", "AE", "BR", "AR", "MX", "TR", "CH"];
   var bybitPool = byPrice(nodes.filter(function (node) { return bybitRegions.indexOf(node.region) !== -1; }));
   var aiOthers = nodes.filter(function (node) {
@@ -232,18 +230,47 @@ function buildGroups(nodes, isAndroid) {
   var mediaDefault = normal.length ? mediaBackup : low.length ? cheap : "REJECT";
   select(media, [mediaDefault].concat(low, normal, general), mediaIcon);
   if (isAndroid) select("Firefox", ["DIRECT", general].concat(jpOptions, names(jp)));
-  restricted(bybit, isAndroid ? bybitPool : kr, [isAndroid ? "🇰🇷 Bybit Fallback" : korea], bybitIcon);
+  restricted(bybit, bybitPool, [], bybitIcon);
   select("Academic Web", ["DIRECT", general].concat(names(jp.slice(0, 5))), qure + "Scholar.png");
 
   probe("Global Fallback", autoPool(nodes), "https://img.icons8.com/fluency/96/shield.png");
   probe(japan, names(jp), qure + "Japan.png");
   probe(ai, names(chat), chatIcon);
-  if (!isAndroid) probe(korea, names(kr), bybitIcon);
-  if (isAndroid) probe("🇰🇷 Bybit Fallback", names(bybitPool), bybitIcon);
   if (normal.length) probe(mediaBackup, (low.length ? [cheap] : []).concat(normal), mediaIcon);
   probe(fastest, autoPool(nodes), qure + "Auto.png", 50);
   probe(fastestJP, autoPool(jp), qure + "Japan.png", 100);
   probe(cheap, low, emoji + "Coin/3D/coin_3d.png", 80);
+
+  // Concord 的 Smart 按连接表现选路。复用专组的资格名单，但不继承回退组的价格顺序。
+  var smart = [];
+  function preferSmart(parent, name, pool) {
+    if (!pool.length) return;
+    var selector = ui.filter(function (entry) { return entry.name === parent; })[0];
+    var eligible = Object.create(null);
+    pool.forEach(function (node) { eligible[node.name] = true; });
+    var candidates = names(nodes.filter(function (node) { return eligible[node.name]; }));
+    var entry = group(name, "smart", candidates, selector.icon);
+    entry.url = "https://www.gstatic.com/generate_204";
+    entry["expected-status"] = "204";
+    entry.interval = 300;
+    entry.timeout = 3000;
+    entry.lazy = true;
+    entry.tolerance = 50;
+    selector.proxies.unshift(name);
+    smart.push(entry);
+  }
+
+  if (!isAndroid) {
+    preferSmart(general, "Global Smart", nodes);
+    preferSmart("ChatGPT", "ChatGPT Smart", chat);
+    preferSmart("Google JP", "Google Smart", jp);
+    preferSmart(bybit, "Bybit Smart", bybitPool);
+    // 只在生成配置时放宽倍率。低价节点临时离线不会让高价节点进入媒体池。
+    preferSmart(media, "Media Smart", affordable.length ? affordable : nodes.filter(function (node) {
+      return node.region && node.high;
+    }));
+    return ui.concat(smart, fallbacks, tests);
+  }
   return ui.concat(fallbacks, tests);
 }
 
