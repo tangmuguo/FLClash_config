@@ -59,13 +59,14 @@ function dateParts(date) {
 function parseGame(text, date, platform) {
   const [year, month, dayOfMonth] = dateParts(date);
   const sessions = [];
-  let current = null, detected = platform, lines = 0;
+  let current = null, detected = platform, lines = 0, steamInit = null;
   for (let line of text.split(/\r?\n/)) {
     // CS2 追加新一轮启动日志时会写入 BOM，时间早于 [CommandLine]。
     // 上次未正常退出时，不能把启动间隔内的 Steam 和系统事件计入上一局。
     if (/^\uFEFF\d\d\/\d\d /.test(line)) {
       current = null;
       detected = platform;
+      steamInit = null;
       line = line.slice(1);
     }
     const m = line.match(/^(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d)/);
@@ -81,15 +82,20 @@ function parseGame(text, date, platform) {
     lines++;
     if (/^ \[CommandLine\]/.test(body)) {
       current = null;
+      steamInit = null;
       if (platform !== '完美') detected = /(?:^|\s)-5eplay(?:\s|$)/i.test(body) ? '5E' : '未确认';
       continue;
     }
+    const init = body.match(/^ \[Client\] CClientSteamContext init ok, logged on = ([01])\b/);
+    if (init) steamInit = { time, online: init[1] === '1' };
     const open = body.match(/^ \[NetSteamConn\] Opened Steam Net Connection on socket 'client' to (\d+\.\d+\.\d+\.\d+):(\d+).*\bUDP\b/i);
     if (open) {
       const key = open[1] + ':' + open[2];
       const last = sessions.at(-1);
       const rejoin = last?.key === key && last.platform === detected && localDate(new Date(last.lastTime)) === day;
-      current = { key, time, lastTime: time, day, platform: detected, end: null, warnings: [], reason: null, rejoin };
+      current = { key, time, lastTime: time, day, platform: detected, end: null, warnings: [], reason: null, rejoin, steamInit };
+      // 初始化时的状态只标在该次启动的首次进服，不能用于判断之后的重连。
+      steamInit = null;
       sessions.push(current);
       continue;
     }
@@ -191,6 +197,20 @@ function readNetworkChanges(date) {
   } catch { return null; }
 }
 
+function teredoMode(dump) {
+  // netsh dump 的命令字段不随界面语言变化。绝不输出服务器、映射或完整配置。
+  const type = dump.match(/^\s*set state\s+type=(\w+)\b/im)?.[1].toLowerCase();
+  if (type === 'disabled') return '已禁用';
+  if (['client', 'enterpriseclient', 'natawareclient', 'server'].includes(type)) return '未禁用';
+  return '未知';
+}
+
+function readTeredoMode() {
+  try {
+    return teredoMode(windowsQuery('netsh.exe', ['interface', 'teredo', 'dump']));
+  } catch { return '未知'; }
+}
+
 function formatTime(t) {
   const d = new Date(t);
   return localDate(d) + ' ' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
@@ -204,6 +224,9 @@ function report(game, steam, date, platform, clash, networkChanges) {
     if (platform && s.platform !== platform) continue;
     if (date < s.day || date > localDate(new Date(s.lastTime))) continue;
     out.push(`  ${formatTime(s.time)}  连接服务器 ${names.get(s.key)}${s.rejoin ? '（同服重连）' : ''}`);
+    if (s.steamInit) {
+      out.push(`    游戏初始化时 Steam ${s.steamInit.online ? '已登录' : '未登录'}  ${formatTime(s.steamInit.time)}`);
+    }
     if (clash) {
       const state = e => formatTime(e.time) + (e.connected ? ' 已连接' : ' 已断开');
       const before = clash.filter(e => e.time <= s.time).at(-1);
@@ -213,8 +236,9 @@ function report(game, steam, date, platform, clash, networkChanges) {
       }
     }
     for (const w of s.warnings) {
-      const lastReceived = w.time - Math.round(w.seconds * 1000);
-      out.push(`    停包告警 ${formatTime(w.time)}，已约 ${w.seconds.toFixed(1)} 秒，推算最后收包 ${formatTime(Math.round(lastReceived / 1000) * 1000)}`);
+      const lastReceived = w.time - w.seconds * 1000;
+      const estimate = formatTime(w.time - Math.round(w.seconds) * 1000);
+      out.push(`    停包告警 ${formatTime(w.time)}，已约 ${w.seconds.toFixed(1)} 秒，推算最后收包 ${estimate}`);
       for (const e of networkChanges || []) {
         if (Math.abs(e.time - lastReceived) <= 2000) {
           out.push('    邻近系统网络变化通知 ' + formatTime(e.time) + '（原因未知）');
@@ -238,7 +262,7 @@ function main(args) {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--help') {
       console.log('node scripts/check-cs2.js [--date YYYY-MM-DD] [--flclash] [--steam-dir DIR] [--csgo-dir DIR] [--5e-log FILE] [--pwa-log FILE] [--steam-log FILE]');
-      console.log('默认查今天。加 --flclash 会核对 FlClash 网卡事件和停包附近的系统网络变化通知。');
+      console.log('默认查今天。加 --flclash 会核对当前 Teredo 配置、FlClash 网卡事件和停包附近的系统网络变化通知。');
       return;
     }
     if (args[i] === '--flclash') { opts.flclash = true; continue; }
@@ -271,6 +295,7 @@ function main(args) {
     }
   }
   console.log('CS2 赛后网络检查 ' + opts.date);
+  if (opts.flclash) console.log('当前 Windows Teredo 配置  ' + readTeredoMode() + '（仅表示检查时的设置）');
   if (steamText === null) console.log('Steam 日志不可用，无法关联在线断开。');
   const clash = opts.flclash ? readFlClash(opts.date) : undefined;
   if (clash === null) console.log('无法读取 Windows 的 FlClash 网络事件，已跳过该项。');
@@ -310,4 +335,4 @@ function main(args) {
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exitCode = 1; }
 }
-module.exports = { parseGame, parseSteam, parseFlClash, parseNetworkChanges, report, dateParts };
+module.exports = { parseGame, parseSteam, parseFlClash, parseNetworkChanges, teredoMode, report, dateParts };

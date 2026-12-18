@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseGame, parseSteam, parseFlClash, parseNetworkChanges, report, dateParts } = require('../scripts/check-cs2');
+const { parseGame, parseSteam, parseFlClash, parseNetworkChanges, teredoMode, report, dateParts } = require('../scripts/check-cs2');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -44,6 +44,32 @@ test('跨午夜追加的启动日志不会把两次运行间的 Steam 断开算�
   assert.doesNotMatch(report(game, steam, '2026-12-18', '5E').join('\n'), /同期 Steam/);
   assert.doesNotMatch(report(game, steam, '2026-12-19', '5E').join('\n'), /23:08:37|同期 Steam/);
   assert.match(report(game, steam, '2026-12-19', '5E').join('\n'), /00:14:47/);
+});
+
+test('启动时 Steam 未登录只标记首次进服，与后续重连和下次启动分开', () => {
+  const game = parseGame([
+    '12/18 20:00:00 [CommandLine] -5eplay',
+    '12/18 20:00:01 [Client] CClientSteamContext init ok, logged on = 0',
+    open('20:00:14'), close('20:00:16', 'KICKED'), open('20:01:00'),
+    '12/18 20:01:01 [Chat] [Client] CClientSteamContext init ok, logged on = 0',
+    '12/18 20:02:00 [CommandLine] -5eplay',
+    '12/18 20:02:01 [Client] CClientSteamContext init ok, logged on = 1',
+    open('20:02:15'),
+  ].join('\n'), '2026-12-18', '未确认');
+  const out = report(game, [], '2026-12-18', '5E').join('\n');
+  assert.equal((out.match(/游戏初始化时 Steam/g) || []).length, 2);
+  assert.match(out, /Steam 未登录 .*20:00:01/);
+  assert.match(out, /Steam 已登录 .*20:02:01/);
+  assert.match(out, /被踢/);
+  assert.doesNotMatch(out, /超时掉线|同期 Steam/);
+});
+
+test('Teredo 只显示明确的配置状态，不泄露服务器信息，不把 offline 当成禁用', () => {
+  assert.equal(teredoMode('pushd interface teredo\r\nset state type=disabled servername=private.example'), '已禁用');
+  assert.equal(teredoMode('set state type=natawareclient servervirtualip=192.0.2.1'), '未禁用');
+  assert.equal(teredoMode('State : offline'), '未知');
+  assert.equal(teredoMode('set state type=default'), '未知');
+  assert.equal(teredoMode(''), '未知');
 });
 
 test('忽略本地回环，区分被踢与用户退出', () => {
