@@ -53,15 +53,51 @@ test("returns ES5 rule arrays with platform-specific policy names", function () 
   assert.equal(android.indexOf("GEOSITE,apple-cn,DIRECT"), -1);
 });
 
-test("both platforms leave game traffic to general routing", function () {
+test("keeps Steam, game domains and generic game categories on the original routes", function () {
   [false, true].forEach(function (android) {
     var rules = buildRules(android);
-    assert.doesNotMatch(rules.join("\n"), /steam|category-games|st\.dl\.(eccdnx\.com|bscstorage\.net)|5eplay|wmpvp|perfectworld|cs2\.exe/i);
+    var general = rules.filter(function (rule) { return getPolicy(rule) !== "CS2"; });
+    assert.doesNotMatch(general.join("\n"), /steam|category-games|st\.dl\.(eccdnx\.com|bscstorage\.net)|5eplay|wmpvp|perfectworld|cs2\.exe/i);
     indexOfRule(rules, "GEOSITE,geolocation-!cn,Everything Else");
     indexOfRule(rules, "GEOSITE,cn,DIRECT");
     indexOfRule(rules, "GEOIP,CN,DIRECT");
     assert.equal(rules[rules.length - 1], "MATCH,Everything Else");
   });
+});
+
+test("Windows CS2 routes only the game and platform processes before business and UDP rules", function () {
+  var rules = buildRules(false);
+  var game = rules.filter(function (rule) { return getPolicy(rule) === "CS2"; });
+  var names = [
+    "cs2.exe", "5EClient.exe", "Bucky64.exe", "完美世界竞技平台.exe",
+    "pwautil.exe", "pwautil64.exe", "WmgpOptimizer.exe", "WmgpOptimizer_x64.exe"
+  ];
+  assert.equal(game.length, names.length + 1);
+  names.forEach(function (name) {
+    assert.equal(countOfRule(game, "PROCESS-NAME," + name + ",CS2"), 1);
+  });
+  assert.ok(indexOfRule(rules, "IP-CIDR6,2001:da8::/32,DIRECT,no-resolve") < rules.indexOf(game[0]));
+  var last = rules.indexOf(game[game.length - 1]);
+  ["GEOSITE,deepseek,DIRECT", "GEOSITE,geolocation-!cn,Everything Else",
+    "GEOIP,google,Google JP,no-resolve", "NETWORK,udp,Everything Else"].forEach(function (rule) {
+    assert.ok(last < indexOfRule(rules, rule));
+  });
+  assert.doesNotMatch(buildRules(true).join("\n"), /,CS2$|^PROCESS-/im);
+});
+
+test("5E launcher helpers must be in the vibran directory and never match Steam itself", function () {
+  var rule = buildRules(false).find(function (item) { return item.startsWith("PROCESS-PATH-REGEX,") && item.endsWith(",CS2"); });
+  assert.ok(rule);
+  var pattern = rule.split(",")[1];
+  assert.ok(pattern.startsWith("(?i)"));
+  var matches = new RegExp(pattern.slice(4), "i");
+  assert.match("D:\\5EClient\\vibran\\steamlauncher.exe", matches);
+  assert.match("C:/Games/5E/Vibran/SteamNet_Check.exe", matches);
+  ["steam.exe", "steamwebhelper.exe", "steamservice.exe", "steamlauncher.exe", "steamnet_check.exe"].forEach(function (name) {
+    assert.doesNotMatch("C:\\Steam\\" + name, matches);
+  });
+  assert.doesNotMatch("C:\\elsewhere\\notvibran\\steamlauncher.exe", matches);
+  assert.doesNotMatch("D:\\5E\\vibran\\steamlauncher.exe.bak", matches);
 });
 
 test("keeps subscription domains unique and IDM blocking Windows-only", function () {

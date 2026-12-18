@@ -161,6 +161,9 @@ function buildGroups(nodes, isAndroid) {
   }
 
   if (!isAndroid) {
+    // PASS 让新连接从下一条规则继续匹配，保留原来的国内外分流。
+    select("CS2", ["DIRECT", "PASS"], qure + "Game.png");
+
     var hasStandardRegular = nodes.some(function (node) { return !node.high && !node.download; });
     var hasStandard = nodes.some(standard);
     var hasGlobalRegular = nodes.some(function (node) { return !node.download; });

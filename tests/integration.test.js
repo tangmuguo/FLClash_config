@@ -5,7 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 const { bundle } = require('../build');
 
-const builtin = new Set(['DIRECT', 'REJECT']);
+const builtin = new Set(['DIRECT', 'REJECT', 'PASS']);
 const media = 'Media (Except YouTube)';
 const bybitExtras = ['TW', 'MY', 'VN', 'TH', 'PH', 'ID', 'AU', 'NZ', 'AE', 'BR', 'AR', 'MX', 'TR', 'CH'];
 const sample = [
@@ -91,6 +91,30 @@ for (const platform of ['Windows', 'Android']) {
       if (group.type === 'smart') assert.equal(group['max-failed-times'], 3);
       if (mobile) assert.notEqual(group.type, 'smart');
     }
+  });
+
+  test(platform + ' CS2 开关的平台范围及客户端网络设置保留', () => {
+    const input = profile(['未知节点 1x']);
+    input.tun = { enable: true, mtu: 1500, 'auto-route': true };
+    input['find-process-mode'] = 'always';
+    const orig = structuredClone(input);
+    const config = run(input);
+    assert.deepEqual(config.tun, orig.tun);
+    assert.equal(config['find-process-mode'], 'always');
+    const groups = index(config);
+    for (const [name, group] of groups) {
+      if (name !== 'CS2') assert.ok(!group.proxies.includes('CS2') && !group.proxies.includes('PASS'), name);
+    }
+    if (mobile) {
+      assert.equal(groups.has('CS2'), false);
+      assert.doesNotMatch(code, /cs2\.exe|5EClient|Bucky64|完美世界竞技平台|vibran|WmgpOptimizer|pwautil/i);
+      return;
+    }
+    assert.equal(groups.get('CS2').type, 'select');
+    assert.deepEqual(groups.get('CS2').proxies, ['DIRECT', 'PASS']);
+    assert.deepEqual(checkGraph(config)('CS2'), new Set(['DIRECT', 'PASS']));
+    assert.ok(config.rules.includes('PROCESS-NAME,cs2.exe,CS2'));
+    assert.doesNotMatch(JSON.stringify([config.dns, config.sniffer]), /steam|5eplay|wmpvp|pwesports|cs2\.exe/i);
   });
 
   test(platform + ' 顺序回退组价格档优先，ChatGPT 同档日本优先', () => {
@@ -294,7 +318,7 @@ for (const platform of ['Windows', 'Android']) {
     assert.throws(() => run({ 'proxy-providers': { p: { type: 'file' } } }), /provider/i);
     assert.throws(() => run(profile(['Google JP', 'JP 01'])), /重名/);
     assert.throws(() => run(profile(['ChatGPT', 'KR 01'])), /重名/);
-    if (!mobile) for (const name of ['Global Smart', 'Media Smart']) {
+    if (!mobile) for (const name of ['Global Smart', 'Media Smart', 'CS2']) {
       assert.throws(() => run(profile([name, 'JP 01', 'KR 01'])), /重名/, name);
     }
   });

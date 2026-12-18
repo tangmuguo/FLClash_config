@@ -309,6 +309,9 @@ function buildGroups(nodes, isAndroid) {
   }
 
   if (!isAndroid) {
+    // PASS 让新连接从下一条规则继续匹配，保留原来的国内外分流。
+    select("CS2", ["DIRECT", "PASS"], qure + "Game.png");
+
     var hasStandardRegular = nodes.some(function (node) { return !node.high && !node.download; });
     var hasStandard = nodes.some(standard);
     var hasGlobalRegular = nodes.some(function (node) { return !node.download; });
@@ -511,6 +514,21 @@ function buildRules(isAndroid) {
     "IP-CIDR,224.0.0.0/4", "IP-CIDR6,::1/128", "IP-CIDR6,fc00::/7", "IP-CIDR6,fe80::/10",
     "IP-CIDR,202.204.48.0/20", "IP-CIDR6,2001:da8::/32"
   ], "DIRECT", "no-resolve");
+
+  // 游戏与平台在业务分类之前共用开关。5E 的 Steam 辅助程序按目录限定，保留 Steam 自身的分流。
+  if (!android) {
+    addConditions([
+      "PROCESS-NAME,cs2.exe",
+      "PROCESS-NAME,5EClient.exe",
+      "PROCESS-NAME,Bucky64.exe",
+      "PROCESS-PATH-REGEX,(?i)[\\\\/]vibran[\\\\/](steamlauncher|steamnet_check)\\.exe$",
+      "PROCESS-NAME,完美世界竞技平台.exe",
+      "PROCESS-NAME,pwautil.exe",
+      "PROCESS-NAME,pwautil64.exe",
+      "PROCESS-NAME,WmgpOptimizer.exe",
+      "PROCESS-NAME,WmgpOptimizer_x64.exe"
+    ], "CS2");
+  }
 
   // 国产大模型域名直连。
   addDirectConditions([
