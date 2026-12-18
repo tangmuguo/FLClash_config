@@ -87,18 +87,50 @@ test("prioritizes known business domains over Windows process fallback", functio
   var rules = buildRules(false);
   var wechat = indexOfRule(rules, "PROCESS-NAME,WeChat.exe,DIRECT");
   var codex = indexOfRule(rules, "PROCESS-NAME,codex.exe,ChatGPT");
+  var chatDesktop = indexOfRule(rules, "PROCESS-NAME,chatgpt-desktop.exe,ChatGPT");
+  var antigravity = indexOfRule(rules, "PROCESS-NAME,Antigravity.exe,Google JP");
 
   assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,google.com,Google JP") < wechat);
   assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,chatgpt.com,ChatGPT") < wechat);
   assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,bybit.com,Bybit") < wechat);
   assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,cnki.net,DIRECT") < codex);
   assert.ok(indexOfRule(rules, "GEOSITE,github,Everything Else") < codex);
+  assert.ok(indexOfRule(rules, "GEOSITE,github,Everything Else") < antigravity);
   assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,nature.com,Academic Web") < codex);
   assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,chatgpt.com,ChatGPT") < codex);
+  assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,chat.com,ChatGPT") < chatDesktop);
+  assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,ai.google.dev,Google JP") < antigravity);
 
   assert.equal(buildRules(true).some(function (rule) {
     return rule.indexOf("PROCESS-NAME,") === 0;
   }), false);
+});
+
+test("covers ChatGPT and Gemini cross-TLD and feature-gate domains without overbroad third-party rules", function () {
+  [false, true].forEach(function (android) {
+    var rules = buildRules(android);
+    [
+      "DOMAIN-KEYWORD,alkalimakersuite-pa,Google JP",
+      "DOMAIN-SUFFIX,ai.google.dev,Google JP",
+      "DOMAIN-SUFFIX,ai.google,Google JP",
+      "DOMAIN-SUFFIX,gemini.google,Google JP",
+      "DOMAIN-SUFFIX,deepmind.google,Google JP",
+      "DOMAIN-SUFFIX,deepmind.com,Google JP",
+      "DOMAIN-SUFFIX,aistudio.google.com,Google JP",
+      "DOMAIN-SUFFIX,makersuite.google.com,Google JP",
+      "DOMAIN-SUFFIX,gemini.google.com,Google JP",
+      "DOMAIN-SUFFIX,bard.google.com,Google JP",
+      "DOMAIN-SUFFIX,notebooklm.google.com,Google JP",
+      "DOMAIN-SUFFIX,chat.com,ChatGPT",
+      "DOMAIN-SUFFIX,openaiapi-site.azureedge.net,ChatGPT",
+      "DOMAIN-SUFFIX,client-api.arkoselabs.com,ChatGPT",
+      "DOMAIN-SUFFIX,events.statsigapi.net,ChatGPT",
+      "DOMAIN-SUFFIX,featuregates.org,ChatGPT"
+    ].forEach(function (expected) {
+      indexOfRule(rules, expected);
+    });
+    assert.doesNotMatch(rules.join("\n"), /auth0\.com|intercom(?:cdn)?\.(?:io|com)|identrust\.com|DOMAIN-KEYWORD,openai\b/i);
+  });
 });
 
 test("keeps Google Scholar and Discord upload exceptions ahead of broad rules", function () {

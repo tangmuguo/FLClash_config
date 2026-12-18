@@ -120,6 +120,7 @@ function classifyNodes(config) {
   }
 
   var info = /剩余|流量(?:用量|信息|包|重置|剩余|已用|[:：])|到期|重置|套餐|官网|网址|订阅|已用|总共|失联|不限时|有效期|过期|交流群|通知群|(?:^|[^a-z])(?:expires?|expired|traffic|remaining|reset|subscription|quota|renewal)(?:$|[^a-z])/i;
+  var download = /下载|(?:^|[^a-z])downloads?(?:$|[^a-z])/i;
   var builtin = /^(?:DIRECT|REJECT|REJECT-DROP|PASS|PASS-RULE|COMPATIBLE|GLOBAL)$/i;
   var seen = Object.create(null);
   var nodes = [];
@@ -134,7 +135,8 @@ function classifyNodes(config) {
     if (info.test(name) || /^(direct|reject|reject-drop|pass|pass-rule|dns|rematch)$/i.test(proxy.type)) return;
     var price = priceOf(name);
     nodes.push({
-      name: name, region: regionOf(name), multiplier: price.multiplier, high: price.high, low: price.low
+      name: name, region: regionOf(name), multiplier: price.multiplier,
+      high: price.high, low: price.low, download: download.test(name)
     });
   });
   if (!nodes.length) throw new Error("内联 proxies 中没有可用节点，请检查订阅。");

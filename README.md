@@ -48,7 +48,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 - 每个节点只识别一次。名称中的同一地区可以重复出现，如 `🇯🇵 JP 东京`。未知地区和多地区名称如 `日本→香港` 只进入通用池。香港节点仍可参与通用和符合价格要求的媒体选路。
 - 未标倍率按 1 倍处理。低于 1 倍是低倍率，2 倍及以上是高倍率。支持 `0.2x`、`x5`、`*8`、`×8` 和 `5倍` 等标记。多个数字倍率冲突时采用较高值。价格档内保留订阅顺序。名称格式变化时可在 [src/nodes.js](./src/nodes.js) 调整别名和倍率识别。
 - **通用组** 仍可手选 Lowest Ping Auto 或 Global Fallback。这两组有低于 2 倍的节点时只用这一档，否则才放宽至全部有效节点。
-- **Google、ChatGPT、Bybit** 只提供符合地区条件的自动组、节点和 REJECT，无合格节点时只提供 REJECT。Windows 保留 Japan Fallback 和 ChatGPT Fallback 供手选，按价格档顺序回退，ChatGPT Fallback 同档日本优先。Windows Bybit 已移除 Korea Fallback，仍可手选韩国节点。
+- **Google、ChatGPT、Bybit** 只提供符合地区条件的自动组、节点和 REJECT，无合格节点时只提供 REJECT。三个专组旗下的自动选路组（含 Smart、Fallback 与日本测速组）会优先排除名称标有「下载 / Download」的下载专用节点（仅在无其他合格节点时兜底放行），组内手选列表及通用、媒体组仍保留下载节点。Windows 保留 Japan Fallback 和 ChatGPT Fallback 供手选，按价格档顺序回退，ChatGPT Fallback 同档日本优先。Windows Bybit 已移除 Korea Fallback，仍可手选韩国节点。
 - **媒体** 只考虑地区明确的节点。Windows 在生成配置时选取全部低于 2 倍的节点，仅当这一档为空时才选取 2 倍及以上节点。临时掉线不会跨档。地区均不明确时默认 REJECT。Android 以及 Windows 可手选的旧媒体策略优先在低于 1 倍的节点中测速，再按顺序尝试 1 倍至低于 2 倍的节点，缺少这两档时默认 REJECT。手选 Everything Else 会脱离媒体限制。
 
 ### 健康检查
@@ -66,7 +66,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 ## 路由与 DNS
 
 - 先处理 Windows 的 IDM 阻断、订阅更新、内网、回环和校园网。订阅域名直连仅覆盖已列出的地址，换服务商时可在 [src/rules.js](./src/rules.js) 补充。
-- 已知业务域名优先于进程规则。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 访问 GitHub 走 Everything Else，访问知网直连，未分类的 Codex 请求才由进程规则接管。
+- 已知业务域名优先于进程规则。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体。Gemini 与 AI Studio 覆盖 `.google.dev`、`.google` 等跨后缀域名，ChatGPT 覆盖 `chat.com` 及核心验证与功能灰度域名以防落入香港等非支持地区。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 与 Antigravity 访问 GitHub 走 Everything Else，访问知网直连，未分类的 ChatGPT、Codex、Antigravity 请求才由进程规则接管。
 - 专组命中后若所选节点不支持 UDP，同条件的阻断规则会拦住该请求，TCP 仍可使用。部分语音或 QUIC 连接可能不可用。
 - Telegram 与 Google 的 IP 兜底依赖支持这两个分类的 GeoIP 库，保留 `no-resolve`。[Concord 只读 MMDB](https://github.com/concord-net/concord/blob/main/docs/compatibility.md)，Windows 应更新 `GEOIP.metadb`，单独更新 `GeoIP.dat` 无效。末尾的 `GEOIP,CN,DIRECT` 允许为未知域名触发本地解析，方便长尾国内网站直连，其余请求走通用组。
 - DNS 使用 Fake-IP，监听 `127.0.0.1:1053`。北科大 `ustb.edu.cn`、`ustb.cn` 及其子域跳过 Fake-IP 和嗅探，仅使用系统 DNS，直连重解析和节点域名解析也遵守该例外。校内专用记录需要当前系统 DNS 能解析。

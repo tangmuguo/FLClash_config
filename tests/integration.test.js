@@ -212,6 +212,49 @@ for (const platform of ['Windows', 'Android']) {
     }
   });
 
+  test(platform + ' 专组自动池排除下载专用节点，手选与通用媒体保留，纯下载池兜底放行', () => {
+    const mixed = run(profile([
+      '🇯🇵日本 1x', '🇯🇵日本 下载 0.01倍',
+      '🇺🇸美国01 | 合适下载使用-0.01倍', '🇺🇸美国 1x',
+      '🇰🇷韩国 Download 0.1x', '🇹🇼台湾 1x',
+    ]));
+    const groups = index(mixed);
+    checkGraph(mixed);
+    const jpFallback = mobile ? '🇯🇵 Japan Fallback' : 'Japan Fallback';
+    const jpFastest = mobile ? '🇯🇵⚡ Lowest Ping Auto JP' : 'Lowest Ping Auto JP';
+    const cheap = mobile ? '💰 Low-Cost Auto' : 'Low-Cost Auto';
+
+    assert.deepEqual(groups.get(jpFallback).proxies, ['🇯🇵日本 1x']);
+    assert.deepEqual(groups.get(jpFastest).proxies, ['🇯🇵日本 1x']);
+    assert.deepEqual(groups.get('ChatGPT Fallback').proxies, ['🇯🇵日本 1x', '🇺🇸美国 1x', '🇹🇼台湾 1x']);
+    assert.ok(groups.get('Google JP').proxies.includes('🇯🇵日本 下载 0.01倍'));
+    assert.ok(groups.get('ChatGPT').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
+    assert.ok(groups.get(bybit).proxies.includes('🇰🇷韩国 Download 0.1x'));
+    assert.ok(groups.get(cheap).proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
+    if (mobile) {
+      assert.deepEqual(groups.get('Bybit Fallback').proxies, ['🇹🇼台湾 1x']);
+    } else {
+      assert.deepEqual(groups.get('Google Smart').proxies, ['🇯🇵日本 1x']);
+      assert.deepEqual(groups.get('ChatGPT Smart').proxies, ['🇯🇵日本 1x', '🇺🇸美国 1x', '🇹🇼台湾 1x']);
+      assert.deepEqual(groups.get('Bybit Smart').proxies, ['🇹🇼台湾 1x']);
+      assert.ok(groups.get('Global Smart').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
+      assert.ok(groups.get('Media Smart').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
+    }
+
+    const downloadOnly = run(profile(['🇯🇵日本 下载 0.01倍', '🇰🇷韩国 Download 0.1x']));
+    const fallbackGroups = index(downloadOnly);
+    checkGraph(downloadOnly);
+    assert.deepEqual(fallbackGroups.get(jpFallback).proxies, ['🇯🇵日本 下载 0.01倍']);
+    assert.deepEqual(fallbackGroups.get('ChatGPT Fallback').proxies, ['🇯🇵日本 下载 0.01倍', '🇰🇷韩国 Download 0.1x']);
+    if (mobile) {
+      assert.deepEqual(fallbackGroups.get('Bybit Fallback').proxies, ['🇰🇷韩国 Download 0.1x']);
+    } else {
+      assert.deepEqual(fallbackGroups.get('Google Smart').proxies, ['🇯🇵日本 下载 0.01倍']);
+      assert.deepEqual(fallbackGroups.get('ChatGPT Smart').proxies, ['🇯🇵日本 下载 0.01倍', '🇰🇷韩国 Download 0.1x']);
+      assert.deepEqual(fallbackGroups.get('Bybit Smart').proxies, ['🇰🇷韩国 Download 0.1x']);
+    }
+  });
+
   test(platform + ' 缺少内联节点或订阅节点与业务组重名时明确报错', () => {
     assert.throws(() => run({ 'proxy-providers': { p: { type: 'file' } } }), /provider/i);
     assert.throws(() => run(profile(['Google JP', 'JP 01'])), /重名/);

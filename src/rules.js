@@ -73,12 +73,19 @@ function buildRules(isAndroid) {
     "DOMAIN-SUFFIX,antigravity.google",
     "DOMAIN-SUFFIX,antigravity-unleash.goog",
     "DOMAIN-KEYWORD,cloudcode-pa",
-    "DOMAIN,aistudio.google.com",
-    "DOMAIN,makersuite.google.com",
+    "DOMAIN-KEYWORD,alkalimakersuite-pa",
+    "DOMAIN-SUFFIX,ai.google.dev",
+    "DOMAIN-SUFFIX,ai.google",
+    "DOMAIN-SUFFIX,gemini.google",
+    "DOMAIN-SUFFIX,deepmind.google",
+    "DOMAIN-SUFFIX,deepmind.com",
+    "DOMAIN-SUFFIX,aistudio.google.com",
+    "DOMAIN-SUFFIX,makersuite.google.com",
     "DOMAIN,generativelanguage.googleapis.com",
     "DOMAIN,proactivebackend-pa.googleapis.com",
-    "DOMAIN,gemini.google.com",
-    "DOMAIN,notebooklm.google.com",
+    "DOMAIN-SUFFIX,gemini.google.com",
+    "DOMAIN-SUFFIX,bard.google.com",
+    "DOMAIN-SUFFIX,notebooklm.google.com",
     "DOMAIN-SUFFIX,notebooklm.google",
     "DOMAIN,jules.google.com",
     "DOMAIN-SUFFIX,labs.google",
@@ -142,9 +149,14 @@ function buildRules(isAndroid) {
   addConditions([
     "GEOSITE,openai",
     "DOMAIN-SUFFIX,chatgpt.com",
+    "DOMAIN-SUFFIX,chat.com",
     "DOMAIN-SUFFIX,openai.com",
     "DOMAIN-SUFFIX,oaistatic.com",
     "DOMAIN-SUFFIX,oaiusercontent.com",
+    "DOMAIN-SUFFIX,openaiapi-site.azureedge.net",
+    "DOMAIN-SUFFIX,client-api.arkoselabs.com",
+    "DOMAIN-SUFFIX,events.statsigapi.net",
+    "DOMAIN-SUFFIX,featuregates.org",
     "DOMAIN-SUFFIX,livekit.cloud",
     "DOMAIN-SUFFIX,sora.com"
   ], "ChatGPT");
@@ -300,7 +312,12 @@ function buildRules(isAndroid) {
     ], "DIRECT");
 
     addConditions([
+      "PROCESS-NAME,Antigravity.exe"
+    ], googlePolicy);
+
+    addConditions([
       "PROCESS-NAME,ChatGPT.exe",
+      "PROCESS-NAME,chatgpt-desktop.exe",
       "PROCESS-NAME,codex.exe",
       "PROCESS-NAME,codex-code-mode-host.exe",
       "PROCESS-NAME,codex-voice-host.exe"

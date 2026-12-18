@@ -29,6 +29,12 @@ function buildGroups(nodes, isAndroid) {
     return pool.filter(standard).concat(pool.filter(function (node) { return node.high; }));
   }
 
+  // 专组自动选路优先排除下载专用节点，无其他合格节点时回退原池避免断流。
+  function nonDownload(pool) {
+    var regular = pool.filter(function (node) { return !node.download; });
+    return regular.length ? regular : pool;
+  }
+
   // 通用测速在订阅中没有平价节点时才放宽倍率。
   function autoPool(pool) {
     var normal = pool.filter(standard);
@@ -70,6 +76,9 @@ function buildGroups(nodes, isAndroid) {
     return node.region && ["JP", "HK", "MO", "RU"].indexOf(node.region) === -1;
   });
   var chat = byPrice(jp.concat(aiOthers));
+  var jpAuto = nonDownload(jp);
+  var chatAuto = nonDownload(chat);
+  var bybitAuto = nonDownload(bybitPool);
   var jpOptions = jp.length ? [japan, fastestJP] : [];
   var affordable = nodes.filter(function (node) { return node.region && !node.high; });
   var low = names(affordable.filter(function (node) { return node.low; }));
@@ -91,14 +100,14 @@ function buildGroups(nodes, isAndroid) {
   select("Academic Web", ["DIRECT", general].concat(names(jp.slice(0, 5))), qure + "Scholar.png");
 
   probe("Global Fallback", autoPool(nodes), "https://img.icons8.com/fluency/96/shield.png");
-  probe(japan, names(jp), qure + "Japan.png");
-  probe(ai, names(chat), chatIcon);
+  probe(japan, names(jpAuto), qure + "Japan.png");
+  probe(ai, names(chatAuto), chatIcon);
   // @android
-  if (isAndroid) probe(bybitOptions[0], names(bybitPool), bybitIcon);
+  if (isAndroid) probe(bybitOptions[0], names(bybitAuto), bybitIcon);
   // @endandroid
   if (normal.length) probe(mediaBackup, (low.length ? [cheap] : []).concat(normal), mediaIcon);
   probe(fastest, autoPool(nodes), qure + "Auto.png", 50);
-  probe(fastestJP, autoPool(jp), qure + "Japan.png", 100);
+  probe(fastestJP, autoPool(jpAuto), qure + "Japan.png", 100);
   probe(cheap, low, emoji + "Coin/3D/coin_3d.png", 80);
   // @windows
 
@@ -123,9 +132,9 @@ function buildGroups(nodes, isAndroid) {
 
   if (!isAndroid) {
     preferSmart(general, "Global Smart", nodes);
-    preferSmart("ChatGPT", "ChatGPT Smart", chat);
-    preferSmart("Google JP", "Google Smart", jp);
-    preferSmart(bybit, "Bybit Smart", bybitPool);
+    preferSmart("ChatGPT", "ChatGPT Smart", chatAuto);
+    preferSmart("Google JP", "Google Smart", jpAuto);
+    preferSmart(bybit, "Bybit Smart", bybitAuto);
     // 只在生成配置时放宽倍率。低价节点临时离线不会让高价节点进入媒体池。
     preferSmart(media, "Media Smart", affordable.length ? affordable : nodes.filter(function (node) {
       return node.region && node.high;

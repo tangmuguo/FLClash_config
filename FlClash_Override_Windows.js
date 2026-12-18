@@ -124,6 +124,7 @@ function classifyNodes(config) {
   }
 
   var info = /剩余|流量(?:用量|信息|包|重置|剩余|已用|[:：])|到期|重置|套餐|官网|网址|订阅|已用|总共|失联|不限时|有效期|过期|交流群|通知群|(?:^|[^a-z])(?:expires?|expired|traffic|remaining|reset|subscription|quota|renewal)(?:$|[^a-z])/i;
+  var download = /下载|(?:^|[^a-z])downloads?(?:$|[^a-z])/i;
   var builtin = /^(?:DIRECT|REJECT|REJECT-DROP|PASS|PASS-RULE|COMPATIBLE|GLOBAL)$/i;
   var seen = Object.create(null);
   var nodes = [];
@@ -138,7 +139,8 @@ function classifyNodes(config) {
     if (info.test(name) || /^(direct|reject|reject-drop|pass|pass-rule|dns|rematch)$/i.test(proxy.type)) return;
     var price = priceOf(name);
     nodes.push({
-      name: name, region: regionOf(name), multiplier: price.multiplier, high: price.high, low: price.low
+      name: name, region: regionOf(name), multiplier: price.multiplier,
+      high: price.high, low: price.low, download: download.test(name)
     });
   });
   if (!nodes.length) throw new Error("内联 proxies 中没有可用节点，请检查订阅。");
@@ -174,6 +176,12 @@ function buildGroups(nodes, isAndroid) {
 
   function byPrice(pool) {
     return pool.filter(standard).concat(pool.filter(function (node) { return node.high; }));
+  }
+
+  // 专组自动选路优先排除下载专用节点，无其他合格节点时回退原池避免断流。
+  function nonDownload(pool) {
+    var regular = pool.filter(function (node) { return !node.download; });
+    return regular.length ? regular : pool;
   }
 
   // 通用测速在订阅中没有平价节点时才放宽倍率。
@@ -217,6 +225,9 @@ function buildGroups(nodes, isAndroid) {
     return node.region && ["JP", "HK", "MO", "RU"].indexOf(node.region) === -1;
   });
   var chat = byPrice(jp.concat(aiOthers));
+  var jpAuto = nonDownload(jp);
+  var chatAuto = nonDownload(chat);
+  var bybitAuto = nonDownload(bybitPool);
   var jpOptions = jp.length ? [japan, fastestJP] : [];
   var affordable = nodes.filter(function (node) { return node.region && !node.high; });
   var low = names(affordable.filter(function (node) { return node.low; }));
@@ -235,11 +246,11 @@ function buildGroups(nodes, isAndroid) {
   select("Academic Web", ["DIRECT", general].concat(names(jp.slice(0, 5))), qure + "Scholar.png");
 
   probe("Global Fallback", autoPool(nodes), "https://img.icons8.com/fluency/96/shield.png");
-  probe(japan, names(jp), qure + "Japan.png");
-  probe(ai, names(chat), chatIcon);
+  probe(japan, names(jpAuto), qure + "Japan.png");
+  probe(ai, names(chatAuto), chatIcon);
   if (normal.length) probe(mediaBackup, (low.length ? [cheap] : []).concat(normal), mediaIcon);
   probe(fastest, autoPool(nodes), qure + "Auto.png", 50);
-  probe(fastestJP, autoPool(jp), qure + "Japan.png", 100);
+  probe(fastestJP, autoPool(jpAuto), qure + "Japan.png", 100);
   probe(cheap, low, emoji + "Coin/3D/coin_3d.png", 80);
 
   // Concord 的 Smart 按连接表现选路。复用专组的资格名单，但不继承回退组的价格顺序。
@@ -263,9 +274,9 @@ function buildGroups(nodes, isAndroid) {
 
   if (!isAndroid) {
     preferSmart(general, "Global Smart", nodes);
-    preferSmart("ChatGPT", "ChatGPT Smart", chat);
-    preferSmart("Google JP", "Google Smart", jp);
-    preferSmart(bybit, "Bybit Smart", bybitPool);
+    preferSmart("ChatGPT", "ChatGPT Smart", chatAuto);
+    preferSmart("Google JP", "Google Smart", jpAuto);
+    preferSmart(bybit, "Bybit Smart", bybitAuto);
     // 只在生成配置时放宽倍率。低价节点临时离线不会让高价节点进入媒体池。
     preferSmart(media, "Media Smart", affordable.length ? affordable : nodes.filter(function (node) {
       return node.region && node.high;
@@ -473,12 +484,19 @@ function buildRules(isAndroid) {
     "DOMAIN-SUFFIX,antigravity.google",
     "DOMAIN-SUFFIX,antigravity-unleash.goog",
     "DOMAIN-KEYWORD,cloudcode-pa",
-    "DOMAIN,aistudio.google.com",
-    "DOMAIN,makersuite.google.com",
+    "DOMAIN-KEYWORD,alkalimakersuite-pa",
+    "DOMAIN-SUFFIX,ai.google.dev",
+    "DOMAIN-SUFFIX,ai.google",
+    "DOMAIN-SUFFIX,gemini.google",
+    "DOMAIN-SUFFIX,deepmind.google",
+    "DOMAIN-SUFFIX,deepmind.com",
+    "DOMAIN-SUFFIX,aistudio.google.com",
+    "DOMAIN-SUFFIX,makersuite.google.com",
     "DOMAIN,generativelanguage.googleapis.com",
     "DOMAIN,proactivebackend-pa.googleapis.com",
-    "DOMAIN,gemini.google.com",
-    "DOMAIN,notebooklm.google.com",
+    "DOMAIN-SUFFIX,gemini.google.com",
+    "DOMAIN-SUFFIX,bard.google.com",
+    "DOMAIN-SUFFIX,notebooklm.google.com",
     "DOMAIN-SUFFIX,notebooklm.google",
     "DOMAIN,jules.google.com",
     "DOMAIN-SUFFIX,labs.google",
@@ -542,9 +560,14 @@ function buildRules(isAndroid) {
   addConditions([
     "GEOSITE,openai",
     "DOMAIN-SUFFIX,chatgpt.com",
+    "DOMAIN-SUFFIX,chat.com",
     "DOMAIN-SUFFIX,openai.com",
     "DOMAIN-SUFFIX,oaistatic.com",
     "DOMAIN-SUFFIX,oaiusercontent.com",
+    "DOMAIN-SUFFIX,openaiapi-site.azureedge.net",
+    "DOMAIN-SUFFIX,client-api.arkoselabs.com",
+    "DOMAIN-SUFFIX,events.statsigapi.net",
+    "DOMAIN-SUFFIX,featuregates.org",
     "DOMAIN-SUFFIX,livekit.cloud",
     "DOMAIN-SUFFIX,sora.com"
   ], "ChatGPT");
@@ -700,7 +723,12 @@ function buildRules(isAndroid) {
     ], "DIRECT");
 
     addConditions([
+      "PROCESS-NAME,Antigravity.exe"
+    ], googlePolicy);
+
+    addConditions([
       "PROCESS-NAME,ChatGPT.exe",
+      "PROCESS-NAME,chatgpt-desktop.exe",
       "PROCESS-NAME,codex.exe",
       "PROCESS-NAME,codex-code-mode-host.exe",
       "PROCESS-NAME,codex-voice-host.exe"

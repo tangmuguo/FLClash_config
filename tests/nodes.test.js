@@ -53,6 +53,15 @@ test('版本、IP 和裸序号不当作倍率，未标价按 1 倍', () => {
   }
 });
 
+test('识别中英文下载专用节点标记，不误判普通低倍率节点', () => {
+  for (const name of ['🇺🇸美国01 | 合适下载使用-0.01倍', '日本 下载专线', 'US Download 01', 'SG-downloads']) {
+    assert.equal(parse(name).download, true, name);
+  }
+  for (const name of ['🇸🇬新加坡01-0.1倍 | 电信联通推荐', '🇯🇵AWS日本01 | 电信移动联通推荐', 'US 1x']) {
+    assert.equal(parse(name).download, false, name);
+  }
+});
+
 test('过滤公告与非代理出站，保留有效名称和原配置', () => {
   const config = {
     proxies: [
