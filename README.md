@@ -33,7 +33,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 | 业务 | Windows 默认 | Android 默认 | 选路范围 |
 | --- | --- | --- | --- |
-| Everything Else | Global Smart | Lowest Ping Auto | 普通海外流量。Global Smart 允许全部有效节点，含高倍率和地区未知节点 |
+| Everything Else | Global Smart | Lowest Ping Auto | 普通海外流量。Global Smart 优先常规平价节点（港台日新轻微加权），下载专用与高倍率节点软降权兜底 |
 | Google JP | Japan Fallback | Japan Fallback | 仅日本，含账号、支付、Play、YouTube、Gemini 和 Google Scholar |
 | ChatGPT | ChatGPT Fallback | ChatGPT Fallback | 地区明确且排除香港、澳门、俄罗斯，同档日本优先 |
 | Bybit | Bybit Fallback | Bybit Fallback | 韩国、台湾、马来西亚、越南、泰国、菲律宾、印尼、澳大利亚、新西兰、阿联酋、巴西、阿根廷、墨西哥、土耳其、瑞士 |
@@ -41,7 +41,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 | Academic Web | DIRECT | DIRECT | 外文学术期刊可手选 Everything Else 或日本节点。中文期刊和校园网直连 |
 | Firefox | 无 | DIRECT | 仅 Mozilla 生态域名，包括账号同步和插件商店。浏览器访问其他网站按目标网站归组 |
 
-[Concord Smart](https://github.com/concord-net/concord/blob/main/docs/usage.md#smart-groups) 综合测速延迟和实际连接表现选择节点，在 Windows 仅用于通用组与媒体组。TCP 会按站点记住选择，新连接仍可能换出口。需要稳定出口时，在业务组里直接选择一个节点。**Global Smart 即使有低倍率节点可用，也可能选中高倍率节点。**
+[Concord Smart](https://github.com/concord-net/concord/blob/main/docs/usage.md#smart-groups) 综合测速延迟和实际连接表现选择节点，在 Windows 仅用于通用组与媒体组。TCP 会按注册主域记住选择 1 小时，保留 QUIC 原生放行，并通过增大容差、延长探测/惩罚衰减周期（600 秒）、前置排序候选列表及 `policy-priority` 分层权重减少频繁切节点：同档内轻微偏好港、台、日、新（`1.15`），Media Smart 额外温和偏向非下载低倍率节点（`1.5` / `1.35`），下载专用节点在两组内均大幅降权兜底（`0.15` / `0.12`），Global Smart 中的高倍率节点同样大幅降权（`0.08` / `0.05`）仅作常规节点异常时的兜底。需要严格固定单一出口时，在业务组里直接选择一个节点。
 
 ### 节点筛选
 
@@ -49,7 +49,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 - 未标倍率按 1 倍处理。低于 1 倍是低倍率，2 倍及以上是高倍率。支持 `0.2x`、`x5`、`*8`、`×8` 和 `5倍` 等标记。多个数字倍率冲突时采用较高值。价格档内保留订阅顺序。名称格式变化时可在 [src/nodes.js](./src/nodes.js) 调整别名和倍率识别。
 - **通用组** 仍可手选 Lowest Ping Auto 或 Global Fallback。这两组有低于 2 倍的节点时只用这一档，否则才放宽至全部有效节点。
 - **Google、ChatGPT、Bybit** 只提供符合地区条件的自动组、节点和 REJECT，无合格节点时只提供 REJECT。三个专组旗下的自动选路组（含 Fallback 与日本测速组）会优先排除名称标有「下载 / Download」的下载专用节点（仅在无其他合格节点时兜底放行），组内手选列表及通用、媒体组仍保留下载节点。双端均默认使用对应的 Fallback 组按价格档顺序回退（ChatGPT Fallback 同档日本优先），Bybit 已移除 Korea Fallback，仍可手选韩国节点。
-- **媒体** 只考虑地区明确的节点。Windows 在生成配置时选取全部低于 2 倍的节点，仅当这一档为空时才选取 2 倍及以上节点。临时掉线不会跨档。地区均不明确时默认 REJECT。Android 以及 Windows 可手选的旧媒体策略优先在低于 1 倍的节点中测速，再按顺序尝试 1 倍至低于 2 倍的节点，缺少这两档时默认 REJECT。手选 Everything Else 会脱离媒体限制。
+- **媒体** 只考虑地区明确的节点。Windows 在生成配置时选取全部低于 2 倍的节点（通过权重优先非下载低倍率节点，并将下载专用节点降权置后），仅当这一档为空时才选取 2 倍及以上节点。临时掉线不会跨档。地区均不明确时默认 REJECT。Android 以及 Windows 可手选的旧媒体策略优先在低于 1 倍的节点中测速，再按顺序尝试 1 倍至低于 2 倍的节点，缺少这两档时默认 REJECT。手选 Everything Else 会脱离媒体限制。
 
 ### 健康检查
 
@@ -57,7 +57,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 | 类型 | Windows | Android |
 | --- | --- | --- |
-| smart | 300 秒，容差 50 毫秒 | 无 |
+| smart | 600 秒，连续失败 3 次临时摘除；Global Smart 容差 150 毫秒，Media Smart 容差 200 毫秒 | 无 |
 | fallback | 300 秒 | 600 秒 |
 | url-test | 600 秒 | 1,200 秒 |
 

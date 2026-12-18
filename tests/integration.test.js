@@ -87,7 +87,8 @@ for (const platform of ['Windows', 'Android']) {
       assert.equal(group['expected-status'], '204');
       assert.equal(group.timeout, 3000);
       assert.equal(group.lazy, true);
-      assert.equal(group.interval, (group.type === 'url-test' ? 600 : 300) * (mobile ? 2 : 1));
+      assert.equal(group.interval, (group.type === 'fallback' ? 300 : 600) * (mobile ? 2 : 1));
+      if (group.type === 'smart') assert.equal(group['max-failed-times'], 3);
       if (mobile) assert.notEqual(group.type, 'smart');
     }
   });
@@ -143,19 +144,34 @@ for (const platform of ['Windows', 'Android']) {
     }
   });
 
-  if (!mobile) test('Windows Smart 仅用于通用与媒体组，专组默认走顺序回退', () => {
+  if (!mobile) test('Windows Smart 仅用于通用与媒体组，分档前置排序并设置容差与权重', () => {
     const groups = index(run(profile(sample.map(([name]) => name))));
     const expected = {
-      'Global Smart': sample.map(([name]) => name),
-      'Media Smart': ['香港 0.2x', 'SG 1x', '日本东京 02', 'KR 1x', '俄罗斯 01', '澳门'],
+      'Global Smart': {
+        proxies: [
+          '香港 0.2x', 'SG 1x', '日本东京 02',
+          'KR 1x', '俄罗斯 01', '澳门', '高速 01', '日本→香港',
+          '韩国 *5', 'JP 01 5倍',
+        ],
+        tolerance: 150,
+        priority: '^(?:香港 0\\\\.2x|SG 1x|日本东京 02)$:1.15;^(?:韩国 \\\\*5|JP 01 5倍)$:0.08',
+      },
+      'Media Smart': {
+        proxies: ['香港 0.2x', 'SG 1x', '日本东京 02', 'KR 1x', '俄罗斯 01', '澳门'],
+        tolerance: 200,
+        priority: '^(?:香港 0\\\\.2x)$:1.5;^(?:SG 1x|日本东京 02)$:1.15',
+      },
     };
-    for (const [name, proxies] of Object.entries(expected)) {
+    for (const [name, spec] of Object.entries(expected)) {
       const group = groups.get(name);
       assert.ok(group, name);
       assert.equal(group.type, 'smart');
-      assert.deepEqual(group.proxies, proxies);
+      assert.deepEqual(group.proxies, spec.proxies);
       assert.equal(group.url, 'https://www.gstatic.com/generate_204');
-      assert.equal(group.tolerance, 50);
+      assert.equal(group.interval, 600);
+      assert.equal(group['max-failed-times'], 3);
+      assert.equal(group.tolerance, spec.tolerance);
+      assert.equal(group['policy-priority'], spec.priority);
     }
     for (const removed of ['Google Smart', 'ChatGPT Smart', 'Bybit Smart']) {
       assert.equal(groups.has(removed), false, removed);
@@ -169,12 +185,44 @@ for (const platform of ['Windows', 'Android']) {
       assert.deepEqual(groups.get(name).proxies, sample.slice(2).map(([node]) => node));
     }
     assert.ok(groups.get(media).proxies.includes('Everything Else'));
+
+    const special = index(run(profile([
+      '🇺🇸美国01 | 合适下载使用-0.01倍',
+      '🇭🇰香港 [IPLC] (01) *2:专线;测试\\A',
+      '🇺🇸美国 0.5x',
+      '🇸🇬SG+01? 1x',
+      '🇰🇷韩国 1x',
+    ])));
+    const globalSmart = special.get('Global Smart');
+    assert.deepEqual(globalSmart.proxies, [
+      '🇸🇬SG+01? 1x',
+      '🇺🇸美国 0.5x',
+      '🇰🇷韩国 1x',
+      '🇺🇸美国01 | 合适下载使用-0.01倍',
+      '🇭🇰香港 [IPLC] (01) *2:专线;测试\\A',
+    ]);
+    assert.equal(
+      globalSmart['policy-priority'],
+      '^(?:🇸🇬SG\\\\+01\\\\? 1x)$:1.15;^(?:🇺🇸美国01 \\\\| 合适下载使用-0\\\\.01倍)$:0.15;^(?:🇭🇰香港 \\\\[IPLC\\\\] \\\\(01\\\\) \\\\*2\\\\x3a专线\\\\x3b测试\\\\\\\\A)$:0.08'
+    );
+    const mediaSmart = special.get('Media Smart');
+    assert.deepEqual(mediaSmart.proxies, [
+      '🇺🇸美国 0.5x',
+      '🇸🇬SG+01? 1x',
+      '🇰🇷韩国 1x',
+      '🇺🇸美国01 | 合适下载使用-0.01倍',
+    ]);
+    assert.equal(
+      mediaSmart['policy-priority'],
+      '^(?:🇺🇸美国 0\\\\.5x)$:1.35;^(?:🇸🇬SG\\\\+01\\\\? 1x)$:1.15;^(?:🇺🇸美国01 \\\\| 合适下载使用-0\\\\.01倍)$:0.12'
+    );
+    assert.equal(index(run(profile(['SG 0.2x']))).get('Global Smart')['policy-priority'], undefined);
   });
 
   if (!mobile) test('Windows Smart 媒体价格边界与专组空池', () => {
     const cases = [
       [['JP 2x', 'SG 3x', '未知 0.1x'], ['JP 2x', 'SG 3x']],
-      [['JP 2x', 'SG 1.99x', '香港 0.2x'], ['SG 1.99x', '香港 0.2x']],
+      [['JP 2x', 'SG 1.99x', '香港 0.2x'], ['香港 0.2x', 'SG 1.99x']],
       [['未知 0.1x', '未知 2x'], null],
     ];
     for (const [names, expected] of cases) {
