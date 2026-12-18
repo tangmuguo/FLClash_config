@@ -247,7 +247,7 @@ function report(game, steam, date, platform, clash, networkChanges) {
     }
     const label = {
       TIMEDOUT: '超时掉线', EXITING: '退出', DISCONNECT_BY_USER: '用户退出',
-      KICKED: '被踢', LOOPDEACTIVATE: '本地回环结束'
+      KICKED: '被踢', KICKED_IDLE: '因长时间无操作被服务器移出', LOOPDEACTIVATE: '本地回环结束'
     }[s.reason] || (s.reason ? '其他断开' : '日志结束或缺少断开记录');
     out.push(`    ${label}${s.end ? ' ' + formatTime(s.end) : ''}`);
     const related = steam.filter(e => e.time >= s.time && e.time <= (s.end || s.lastTime));

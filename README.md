@@ -65,7 +65,7 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 
 工具自动查找 Steam 库，读取 `game\csgo\clientconsole.log`（通过启动标记识别 5E）、`game\csgo\pwa_*_YYYYMMDD.log`（完美）和 Steam 的 `logs\connection_log.txt`。找不到时可用 `--steam-dir` 指定 Steam 根目录，或用 `--csgo-dir` 指定 `game\csgo` 目录。单独指定文件请看 `node scripts/check-cs2.js --help`。
 
-报告按连接显示停包、断开原因、同服重连和同期 Steam 断开。首次进服时还会列出日志中游戏初始化时的 Steam 登录状态。初始化后可能重新登录，该状态无法直接说明被踢的原因。游戏日志缺少年份，工具根据文件修改日期推断。
+报告按连接显示停包、断开原因、同服重连和同期 Steam 断开。长时间无操作被服务器移出（`KICKED_IDLE`）和网络超时（`TIMEDOUT`）分开显示。首次进服时还会列出日志中游戏初始化时的 Steam 登录状态。初始化后可能重新登录，该状态无法直接说明被踢的原因。游戏日志缺少年份，工具根据文件修改日期推断。
 
 加 `--flclash` 会只读检查以下项目，没有权限时跳过相应检查。
 

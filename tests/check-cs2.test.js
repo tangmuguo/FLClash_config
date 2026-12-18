@@ -72,16 +72,19 @@ test('Teredo 只显示明确的配置状态，不泄露服务器信息，不把 
   assert.equal(teredoMode(''), '未知');
 });
 
-test('忽略本地回环，区分被踢与用户退出', () => {
+test('忽略本地回环，区分被踢、长时间无操作和用户退出', () => {
   const game = parseGame([
     "12/18 19:00:00 [NetSteamConn] Opened Steam Net Connection on socket 'client' to loopback:1, UDP",
     close('19:01:00', 'LOOPDEACTIVATE'), open('19:02:00'), close('19:03:00', 'KICKED'),
     open('19:04:00'), close('19:05:00', 'DISCONNECT_BY_USER'),
+    open('19:06:00'), close('19:16:00', 'KICKED_IDLE'),
   ].join('\n'), '2026-12-18', '完美');
-  assert.equal(game.sessions.length, 2);
+  assert.equal(game.sessions.length, 3);
   const out = report(game, [], '2026-12-18', '完美').join('\n');
   assert.match(out, /被踢/);
   assert.match(out, /用户退出/);
+  assert.match(out, /长时间无操作被服务器移出 .*19:16:00/);
+  assert.doesNotMatch(out, /其他断开|超时掉线/);
 });
 test('跨年与无效日期', () => {
   const game = parseGame([
