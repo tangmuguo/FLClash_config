@@ -4,7 +4,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 | 平台 | 导入文件 | 平台特有行为 |
 | --- | --- | --- |
-| Windows | [FlClash_Override_Windows.js](./FlClash_Override_Windows.js) | 面向 [FlClash 0.9.6](https://github.com/concord-net/FlClash/releases/tag/v0.9.6) 的 Concord 内核，默认用 Smart 选路，业务域名优先于进程规则 |
+| Windows | [FlClash_Override_Windows.js](./FlClash_Override_Windows.js) | 面向 [FlClash 0.9.6](https://github.com/concord-net/FlClash/releases/tag/v0.9.6) 的 Concord 内核，通用与媒体组默认用 Smart 选路，三个专组默认用 Fallback 顺序回退，业务域名优先于进程规则 |
 | Android | [FlClash_Override_Android.js](./FlClash_Override_Android.js) | Mozilla 服务独立分组，保留手机厂商连通性检测例外，延长后台测速间隔 |
 
 ## 升级与使用
@@ -13,7 +13,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
    - **Windows**：`https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Windows.js`
    - **Android**：`https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Android.js`
 2. 选择**规则模式**。客户端的全局或直连模式会绕过分流。检查额外置顶规则，取消与脚本冲突的 DNS、嗅探覆写项。开启 GeoSite、GeoIP 资源自动更新。
-3. **Windows 先升级到 0.9.6 再同步原地址**。不保证兼容旧版 Mihomo。FlClash 可能记住同名组的旧选择，按下表核对五个 Smart 组，尤其是此前选过 `Korea Fallback` 的 Bybit。要让 Smart 自动选路，请清除 Smart 组内手动固定的节点。
+3. **Windows 先升级到 0.9.6 再同步原地址**。不保证兼容旧版 Mihomo。FlClash 可能记住同名组的旧选择，按下表核对各组默认项（尤其是保留 Smart 的通用与媒体组，以及使用 Fallback 的三个专组）。要让 Smart 自动选路，请清除 Smart 组内手动固定的节点。
 4. 检查连接日志中的匹配规则和最终节点。节点地区根据名称推断，无法验证真实出口、服务可用地区或固定 IP。请核对实际出口及服务使用条件。
 
 **订阅要求**　必须提供内联 `proxies`。混合订阅只用内联节点生成策略组，保留原有 Provider 配置。纯 `proxy-providers`、空列表、无可用节点和重复名称会明确报错。应用失败时，检查客户端当前实际运行的配置。
@@ -34,21 +34,21 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 | 业务 | Windows 默认 | Android 默认 | 选路范围 |
 | --- | --- | --- | --- |
 | Everything Else | Global Smart | Lowest Ping Auto | 普通海外流量。Global Smart 允许全部有效节点，含高倍率和地区未知节点 |
-| Google JP | Google Smart | Japan Fallback | 仅日本，含账号、支付、Play、YouTube、Gemini 和 Google Scholar |
-| ChatGPT | ChatGPT Smart | ChatGPT Fallback | 地区明确且排除香港、澳门、俄罗斯。Smart 不设日本优先 |
-| Bybit | Bybit Smart | Bybit Fallback | 韩国、台湾、马来西亚、越南、泰国、菲律宾、印尼、澳大利亚、新西兰、阿联酋、巴西、阿根廷、墨西哥、土耳其、瑞士 |
+| Google JP | Japan Fallback | Japan Fallback | 仅日本，含账号、支付、Play、YouTube、Gemini 和 Google Scholar |
+| ChatGPT | ChatGPT Fallback | ChatGPT Fallback | 地区明确且排除香港、澳门、俄罗斯，同档日本优先 |
+| Bybit | Bybit Fallback | Bybit Fallback | 韩国、台湾、马来西亚、越南、泰国、菲律宾、印尼、澳大利亚、新西兰、阿联酋、巴西、阿根廷、墨西哥、土耳其、瑞士 |
 | Media (Except YouTube) | Media Smart | Media Fallback 或 Low-Cost Auto | Netflix、X、Telegram、Instagram、Discord、Reddit 等，倍率限制见下文 |
 | Academic Web | DIRECT | DIRECT | 外文学术期刊可手选 Everything Else 或日本节点。中文期刊和校园网直连 |
 | Firefox | 无 | DIRECT | 仅 Mozilla 生态域名，包括账号同步和插件商店。浏览器访问其他网站按目标网站归组 |
 
-[Concord Smart](https://github.com/concord-net/concord/blob/main/docs/usage.md#smart-groups) 综合测速延迟和实际连接表现选择节点。TCP 会按站点记住选择，新连接仍可能换出口。需要稳定出口时，在业务组里直接选择一个节点。**除媒体组外，Windows 的 Smart 即使有低倍率节点可用，也可能选中高倍率节点。**
+[Concord Smart](https://github.com/concord-net/concord/blob/main/docs/usage.md#smart-groups) 综合测速延迟和实际连接表现选择节点，在 Windows 仅用于通用组与媒体组。TCP 会按站点记住选择，新连接仍可能换出口。需要稳定出口时，在业务组里直接选择一个节点。**Global Smart 即使有低倍率节点可用，也可能选中高倍率节点。**
 
 ### 节点筛选
 
 - 每个节点只识别一次。名称中的同一地区可以重复出现，如 `🇯🇵 JP 东京`。未知地区和多地区名称如 `日本→香港` 只进入通用池。香港节点仍可参与通用和符合价格要求的媒体选路。
 - 未标倍率按 1 倍处理。低于 1 倍是低倍率，2 倍及以上是高倍率。支持 `0.2x`、`x5`、`*8`、`×8` 和 `5倍` 等标记。多个数字倍率冲突时采用较高值。价格档内保留订阅顺序。名称格式变化时可在 [src/nodes.js](./src/nodes.js) 调整别名和倍率识别。
 - **通用组** 仍可手选 Lowest Ping Auto 或 Global Fallback。这两组有低于 2 倍的节点时只用这一档，否则才放宽至全部有效节点。
-- **Google、ChatGPT、Bybit** 只提供符合地区条件的自动组、节点和 REJECT，无合格节点时只提供 REJECT。三个专组旗下的自动选路组（含 Smart、Fallback 与日本测速组）会优先排除名称标有「下载 / Download」的下载专用节点（仅在无其他合格节点时兜底放行），组内手选列表及通用、媒体组仍保留下载节点。Windows 保留 Japan Fallback 和 ChatGPT Fallback 供手选，按价格档顺序回退，ChatGPT Fallback 同档日本优先。Windows Bybit 已移除 Korea Fallback，仍可手选韩国节点。
+- **Google、ChatGPT、Bybit** 只提供符合地区条件的自动组、节点和 REJECT，无合格节点时只提供 REJECT。三个专组旗下的自动选路组（含 Fallback 与日本测速组）会优先排除名称标有「下载 / Download」的下载专用节点（仅在无其他合格节点时兜底放行），组内手选列表及通用、媒体组仍保留下载节点。双端均默认使用对应的 Fallback 组按价格档顺序回退（ChatGPT Fallback 同档日本优先），Bybit 已移除 Korea Fallback，仍可手选韩国节点。
 - **媒体** 只考虑地区明确的节点。Windows 在生成配置时选取全部低于 2 倍的节点，仅当这一档为空时才选取 2 倍及以上节点。临时掉线不会跨档。地区均不明确时默认 REJECT。Android 以及 Windows 可手选的旧媒体策略优先在低于 1 倍的节点中测速，再按顺序尝试 1 倍至低于 2 倍的节点，缺少这两档时默认 REJECT。手选 Everything Else 会脱离媒体限制。
 
 ### 健康检查

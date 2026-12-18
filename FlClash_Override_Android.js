@@ -241,15 +241,13 @@ function buildGroups(nodes, isAndroid) {
   var mediaDefault = normal.length ? mediaBackup : low.length ? cheap : "REJECT";
   select(media, [mediaDefault].concat(low, normal, general), mediaIcon);
   if (isAndroid) select("Firefox", ["DIRECT", general].concat(jpOptions, names(jp)));
-  var bybitOptions = [];
-  if (isAndroid) bybitOptions.push("Bybit Fallback");
-  restricted(bybit, bybitPool, bybitOptions, bybitIcon);
+  restricted(bybit, bybitPool, ["Bybit Fallback"], bybitIcon);
   select("Academic Web", ["DIRECT", general].concat(names(jp.slice(0, 5))), qure + "Scholar.png");
 
   probe("Global Fallback", autoPool(nodes), "https://img.icons8.com/fluency/96/shield.png");
   probe(japan, names(jpAuto), qure + "Japan.png");
   probe(ai, names(chatAuto), chatIcon);
-  if (isAndroid) probe(bybitOptions[0], names(bybitAuto), bybitIcon);
+  probe("Bybit Fallback", names(bybitAuto), bybitIcon);
   if (normal.length) probe(mediaBackup, (low.length ? [cheap] : []).concat(normal), mediaIcon);
   probe(fastest, autoPool(nodes), qure + "Auto.png", 50);
   probe(fastestJP, autoPool(jpAuto), qure + "Japan.png", 100);

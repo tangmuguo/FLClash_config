@@ -94,15 +94,14 @@ for (const platform of ['Windows', 'Android']) {
 
   test(platform + ' 顺序回退组价格档优先，ChatGPT 同档日本优先', () => {
     const groups = index(run(profile(sample.map(([name]) => name))));
-    const fallbackIndex = mobile ? 0 : 1;
-    const automatic = group => groups.get(groups.get(group).proxies[fallbackIndex]);
-    for (const name of ['Google JP', 'ChatGPT']) assert.equal(automatic(name).type, 'fallback');
+    const automatic = group => groups.get(groups.get(group).proxies[0]);
+    for (const name of ['Google JP', 'ChatGPT', bybit]) assert.equal(automatic(name).type, 'fallback');
     assert.deepEqual(automatic('Google JP').proxies, ['日本东京 02', 'JP 01 5倍']);
-    if (mobile) assert.deepEqual(automatic(bybit).proxies, ['KR 1x', '韩国 *5']);
+    assert.deepEqual(automatic(bybit).proxies, ['KR 1x', '韩国 *5']);
     assert.deepEqual(automatic('ChatGPT').proxies,
       ['日本东京 02', 'SG 1x', 'KR 1x', 'JP 01 5倍', '韩国 *5']);
     const onlyExpensiveJapan = index(run(profile(['JP 5倍', 'SG 1x'])));
-    const firstPool = name => onlyExpensiveJapan.get(onlyExpensiveJapan.get(name).proxies[fallbackIndex]).proxies;
+    const firstPool = name => onlyExpensiveJapan.get(onlyExpensiveJapan.get(name).proxies[0]).proxies;
     assert.deepEqual(firstPool('Google JP'), ['JP 5倍']);
     assert.deepEqual(firstPool('ChatGPT'), ['SG 1x', 'JP 5倍']);
   });
@@ -137,22 +136,17 @@ for (const platform of ['Windows', 'Android']) {
         const manual = groups.get(bybit).proxies;
         assert.deepEqual(new Set(manual.filter(n => allowed.includes(n))), new Set(allowed));
         for (const key of groups.keys()) assert.doesNotMatch(key, /🇰🇷|Korea Fallback/);
-        assert.equal(manual[0], mobile ? 'Bybit Fallback' : 'Bybit Smart');
+        assert.equal(manual[0], 'Bybit Fallback');
         assert.equal(manual.length, allowed.length + 2);
-        if (!mobile) {
-          assert.deepEqual(groups.get('Bybit Smart').proxies, allowed);
-        }
+        assert.equal(groups.has('Bybit Smart'), false);
       }
     }
   });
 
-  if (!mobile) test('Windows Smart 首选保留订阅顺序及所有合格倍率', () => {
+  if (!mobile) test('Windows Smart 仅用于通用与媒体组，专组默认走顺序回退', () => {
     const groups = index(run(profile(sample.map(([name]) => name))));
     const expected = {
       'Global Smart': sample.map(([name]) => name),
-      'Google Smart': ['JP 01 5倍', '日本东京 02'],
-      'ChatGPT Smart': ['韩国 *5', 'JP 01 5倍', 'SG 1x', '日本东京 02', 'KR 1x'],
-      'Bybit Smart': ['韩国 *5', 'KR 1x'],
       'Media Smart': ['香港 0.2x', 'SG 1x', '日本东京 02', 'KR 1x', '俄罗斯 01', '澳门'],
     };
     for (const [name, proxies] of Object.entries(expected)) {
@@ -163,10 +157,13 @@ for (const platform of ['Windows', 'Android']) {
       assert.equal(group.url, 'https://www.gstatic.com/generate_204');
       assert.equal(group.tolerance, 50);
     }
-    for (const [name, smart] of Object.entries({
-      'Everything Else': 'Global Smart', 'Google JP': 'Google Smart',
-      ChatGPT: 'ChatGPT Smart', Bybit: 'Bybit Smart', [media]: 'Media Smart',
-    })) assert.equal(groups.get(name).proxies[0], smart);
+    for (const removed of ['Google Smart', 'ChatGPT Smart', 'Bybit Smart']) {
+      assert.equal(groups.has(removed), false, removed);
+    }
+    for (const [name, first] of Object.entries({
+      'Everything Else': 'Global Smart', 'Google JP': 'Japan Fallback',
+      ChatGPT: 'ChatGPT Fallback', Bybit: 'Bybit Fallback', [media]: 'Media Smart',
+    })) assert.equal(groups.get(name).proxies[0], first);
     assert.deepEqual(groups.get('Everything Else').proxies.slice(1, 3), ['Lowest Ping Auto', 'Global Fallback']);
     for (const name of ['Lowest Ping Auto', 'Global Fallback']) {
       assert.deepEqual(groups.get(name).proxies, sample.slice(2).map(([node]) => node));
@@ -193,8 +190,8 @@ for (const platform of ['Windows', 'Android']) {
       }
     }
     const unknown = index(run(profile(['未知 1x'])));
-    for (const [name, smart] of [['Google JP', 'Google Smart'], ['ChatGPT', 'ChatGPT Smart'], ['Bybit', 'Bybit Smart']]) {
-      assert.equal(unknown.has(smart), false);
+    for (const [name, fallback] of [['Google JP', 'Japan Fallback'], ['ChatGPT', 'ChatGPT Fallback'], ['Bybit', 'Bybit Fallback']]) {
+      assert.equal(unknown.has(fallback), false);
       assert.deepEqual(unknown.get(name).proxies, ['REJECT']);
     }
   });
@@ -231,12 +228,8 @@ for (const platform of ['Windows', 'Android']) {
     assert.ok(groups.get('ChatGPT').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
     assert.ok(groups.get(bybit).proxies.includes('🇰🇷韩国 Download 0.1x'));
     assert.ok(groups.get(cheap).proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
-    if (mobile) {
-      assert.deepEqual(groups.get('Bybit Fallback').proxies, ['🇹🇼台湾 1x']);
-    } else {
-      assert.deepEqual(groups.get('Google Smart').proxies, ['🇯🇵日本 1x']);
-      assert.deepEqual(groups.get('ChatGPT Smart').proxies, ['🇯🇵日本 1x', '🇺🇸美国 1x', '🇹🇼台湾 1x']);
-      assert.deepEqual(groups.get('Bybit Smart').proxies, ['🇹🇼台湾 1x']);
+    assert.deepEqual(groups.get('Bybit Fallback').proxies, ['🇹🇼台湾 1x']);
+    if (!mobile) {
       assert.ok(groups.get('Global Smart').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
       assert.ok(groups.get('Media Smart').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
     }
@@ -246,20 +239,14 @@ for (const platform of ['Windows', 'Android']) {
     checkGraph(downloadOnly);
     assert.deepEqual(fallbackGroups.get(jpFallback).proxies, ['🇯🇵日本 下载 0.01倍']);
     assert.deepEqual(fallbackGroups.get('ChatGPT Fallback').proxies, ['🇯🇵日本 下载 0.01倍', '🇰🇷韩国 Download 0.1x']);
-    if (mobile) {
-      assert.deepEqual(fallbackGroups.get('Bybit Fallback').proxies, ['🇰🇷韩国 Download 0.1x']);
-    } else {
-      assert.deepEqual(fallbackGroups.get('Google Smart').proxies, ['🇯🇵日本 下载 0.01倍']);
-      assert.deepEqual(fallbackGroups.get('ChatGPT Smart').proxies, ['🇯🇵日本 下载 0.01倍', '🇰🇷韩国 Download 0.1x']);
-      assert.deepEqual(fallbackGroups.get('Bybit Smart').proxies, ['🇰🇷韩国 Download 0.1x']);
-    }
+    assert.deepEqual(fallbackGroups.get('Bybit Fallback').proxies, ['🇰🇷韩国 Download 0.1x']);
   });
 
   test(platform + ' 缺少内联节点或订阅节点与业务组重名时明确报错', () => {
     assert.throws(() => run({ 'proxy-providers': { p: { type: 'file' } } }), /provider/i);
     assert.throws(() => run(profile(['Google JP', 'JP 01'])), /重名/);
     assert.throws(() => run(profile(['ChatGPT', 'KR 01'])), /重名/);
-    if (!mobile) for (const name of ['Global Smart', 'Google Smart', 'ChatGPT Smart', 'Bybit Smart', 'Media Smart']) {
+    if (!mobile) for (const name of ['Global Smart', 'Media Smart']) {
       assert.throws(() => run(profile([name, 'JP 01', 'KR 01'])), /重名/, name);
     }
   });
