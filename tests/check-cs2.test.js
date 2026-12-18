@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseGame, parseSteam, parseFlClash, report, dateParts } = require('../scripts/check-cs2');
+const { parseGame, parseSteam, parseFlClash, parseNetworkChanges, report, dateParts } = require('../scripts/check-cs2');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -29,6 +29,21 @@ test('区分进服、同服重进、换服和超时，并关联同期 Steam', ()
   assert.match(output, /最后收包 2026-12-18 20:01:00/);
   assert.match(output, /日志结束/);
   assert.doesNotMatch(output, /192\.0\.2|secret|invalid@/);
+});
+
+test('跨午夜追加的启动日志不会把两次运行间的 Steam 断开算到上一局', () => {
+  const game = parseGame([
+    '12/18 23:08:00 [CommandLine] -5eplay', open('23:08:37'),
+    '12/18 23:43:09 [SteamNetSockets] Waited',
+    '\uFEFF12/19 00:14:31 [RenderSystem] Start',
+    '12/19 00:14:32 [RenderSystem] Ready',
+    '12/19 00:14:32 [CommandLine] -5eplay',
+    open('00:14:47').replace('12/18', '12/19'),
+  ].join('\n'), '2026-12-19', '未确认');
+  const steam = parseSteam("[2026-12-19 00:13:27] ConnectionDisconnected('Disconnected By Remote Host')");
+  assert.doesNotMatch(report(game, steam, '2026-12-18', '5E').join('\n'), /同期 Steam/);
+  assert.doesNotMatch(report(game, steam, '2026-12-19', '5E').join('\n'), /23:08:37|同期 Steam/);
+  assert.match(report(game, steam, '2026-12-19', '5E').join('\n'), /00:14:47/);
 });
 
 test('忽略本地回环，区分被踢与用户退出', () => {
@@ -81,6 +96,44 @@ test('关联开局前和局内 FlClash 网卡事件，排除结束后的事件�
   assert.match(out, /期间 FlClash 网卡事件 .*20:01:22 已断开/);
   assert.doesNotMatch(out, /20:11:00|16:11:00|同期 Steam/);
   assert.doesNotMatch(report(game, steam, '2026-12-18', '5E').join('\n'), /FlClash/);
+});
+
+test('仅关联停包前后两秒内符合字段的系统网络通知', () => {
+  const event = (stamp, host = 'true', level = 'false', id = 4004) =>
+    `<Event xmlns='http://schemas.microsoft.com/win/2004/08/events/event'><System><Provider Name='Microsoft-Windows-NetworkProfile'/><EventID>${id}</EventID><Version>0</Version><TimeCreated SystemTime='${stamp}'/></System><EventData><Data Name='NewInternetConnectionProfile'>false</Data><Data Name='NetworkConnectivityLevelChanged'>${level}</Data><Data Name='HostNameChanged'>${host}</Data></EventData></Event>`;
+  const at = new Date('2026-12-18T20:01:00').getTime();
+  const iso = offset => new Date(at + offset).toISOString();
+  const changes = parseNetworkChanges([
+    event(iso(-2000)), event(iso(2000)), event(iso(2001)), event(iso(0), 'false'),
+    event(iso(0), 'true', 'true'), event(iso(0), 'true', 'false', 10000), event('invalid')
+  ].join(''));
+  assert.equal(changes.length, 3);
+  const game = parseGame([
+    open('20:00:00'),
+    '12/18 20:01:08 [Networking] server @ 192.0.2.10:27015: timing out, last received 50.000000 [8.00 seconds ago]',
+    close('20:01:30', 'TIMEDOUT')
+  ].join('\n'), '2026-12-18', '5E');
+  const out = report(game, [], '2026-12-18', '5E', [], changes).join('\n');
+  assert.equal((out.match(/邻近系统网络变化通知/g) || []).length, 2);
+  assert.doesNotMatch(out, /同期 Steam|FlClash 网卡事件 .*已断开|192\.0\.2/);
+  assert.doesNotMatch(report(game, [], '2026-12-18', '5E', [], []).join('\n'), /系统网络变化通知/);
+  assert.deepEqual(parseNetworkChanges(''), []);
+});
+
+test('关闭 --flclash 时不查询系统事件', t => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'cs2-events-test-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const preload = path.join(root, 'preload.js');
+  const marker = path.join(root, 'queried');
+  const game = path.join(root, 'game.log');
+  const steam = path.join(root, 'steam.log');
+  fs.writeFileSync(preload, `require('node:child_process').execFileSync = () => { require('node:fs').writeFileSync(${JSON.stringify(marker)}, 'queried'); return ''; };`);
+  fs.writeFileSync(game, ['12/18 20:00:00 [CommandLine] -5eplay', open('20:00:01'), close('20:01:00', 'TIMEDOUT')].join('\n'));
+  fs.writeFileSync(steam, '');
+  const args = ['--require', preload, require.resolve('../scripts/check-cs2'), '--date', '2026-12-18', '--5e-log', game, '--steam-log', steam];
+  const output = execFileSync(process.execPath, args, { encoding: 'utf8', windowsHide: true });
+  assert.equal(fs.existsSync(marker), false);
+  assert.doesNotMatch(output, /系统网络变化通知|FlClash 网卡事件/);
 });
 
 test('命令行从第二个 Steam 库读取完美日志，隐藏账号和路径，日期不符时不输出旧对局', t => {

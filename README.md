@@ -27,7 +27,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 ### Windows 上用完美或 5E 玩 CS2
 
-1. 同步 Windows 脚本并应用配置，在 FlClash 选**规则模式**，开启 **TUN**，将「查找进程」设为 **always**（也可用 strict）。确认「代理」页出现 **CS2** 组。
+1. 同步 Windows 脚本并应用配置，在 FlClash 选**规则模式**，开启 **TUN**，将「查找进程」设为 **always**（也可用 strict）。确认「代理」页出现 **CS2** 和 **Teredo** 两个组。
 2. 打开平台前选好下表中的模式。完美和 5E 都用同一个 `cs2.exe`，脚本无法根据启动来源自动切换。FlClash 可能记住上一次的选择。
 3. 从平台启动游戏并进服，在「连接」中查看 `cs2.exe` 的 UDP 流量。用 `DIRECT` 时，比赛连接应经过 CS2 组并以 `DIRECT` 为出口。进程为空时先检查进程查找和 TUN 是否生效。若客户端已提前命中其他规则，检查额外置顶规则。
 
@@ -38,7 +38,14 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 开关覆盖 `cs2.exe`、`5EClient.exe`、`Bucky64.exe`、`完美世界竞技平台.exe`、完美的 pwautil 和 WmgpOptimizer 系列，以及 5E 的 `vibran` 目录下的 `steamlauncher.exe` 和 `steamnet_check.exe`。未识别的进程继续按原规则处理。没有对公共域名、整段 UDP 端口或服务器 IP 统一放行，也不改变 DNS、Fake-IP、嗅探或 TUN 参数。
 
-**对局中保持设置不变。** 已建立的连接可能沿用原出口，切换后建议重新启动平台和游戏。TUN 开启时，直连流量仍会经过 FlClash 的网络栈。建议用完美和 5E 各打一整局，从进服、第一回合切到第二回合直到结算，观察有无停包、掉线或手动重连。Steam 仍可能经代理，游戏直连无法保证 Steam 长连接或服务器本身稳定。如果另用 UU 加速器，沿用原先的独立用法，先关闭 FlClash 和 TUN，再开加速器。
+#### 游戏直连后仍与 Steam 一起掉线
+
+FlClash 0.9.6 可能把 Windows 的 Teredo 隧道地址变化当成网络切换，重置经过内核的连接。TUN 下的 `DIRECT` 也会受影响，FlClash 网卡本身可以一直保持连接。详见[上游问题记录](https://github.com/concord-net/FlClash/issues/3225)和[官方修复](https://github.com/concord-net/FlClash/commit/250ac34443a41bacb0489e3f6c8094e5e6852edd)。
+
+- **0.9.6**　保留 `Teredo → REJECT`（默认）。它只拦截发往 `win1910.ipv6.microsoft.com` 的 UDP 3544 探测，不修改 Windows 服务、IPv6、DNS 或游戏端口。规则依赖内核能识别目标域名，使用自定义 Teredo 服务器或直接访问 IP 时不匹配。
+- **已更新到含修复的版本，或需要 Xbox 等依赖 Teredo 的联机服务**　把 `Teredo` 组切为 `PASS` 恢复原分流。[v0.9.7-pre.1+1 发布说明](https://github.com/concord-net/FlClash/releases/tag/v0.9.7-pre.1%2B1)已列出修复。这个组与 CS2 独立，游戏退出后仍生效。
+
+**开局前应用配置，对局中保持设置不变。** 已建立的连接可能沿用原出口，建议从新连接测试。可先打超过 10 分钟的 5E 死斗，再核对有无停包和同期 Steam 断开。Steam 仍按原规则分流。若另用 UU 加速器，沿用原先的独立用法，先关闭 FlClash 和 TUN，再开加速器。
 
 #### 赛后核对（可选）
 
@@ -51,7 +58,7 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 
 工具自动查找 Steam 库，读取 `game\csgo\clientconsole.log`（通过启动标记识别 5E）、`game\csgo\pwa_*_YYYYMMDD.log`（完美）和 Steam 的 `logs\connection_log.txt`。找不到时可用 `--steam-dir` 指定 Steam 根目录，或用 `--csgo-dir` 指定 `game\csgo` 目录。单独指定文件请看 `node scripts/check-cs2.js --help`。
 
-报告按连接显示停包、断开原因、同服重连和同期 Steam 断开。加 `--flclash` 会列出连接开始前最近一次及连接期间的 FlClash 网卡事件，没有权限时跳过该项。游戏日志缺少年份，工具根据文件修改日期推断。缺失记录、网卡事件或未见告警都不能单独证明实际出口、整局稳定性或掉线原因。
+报告按连接显示停包、断开原因、同服重连和同期 Steam 断开。加 `--flclash` 会列出连接开始前最近一次及连接期间的 FlClash 网卡事件，并检查推算最后收包前后 2 秒内的 Windows NetworkProfile 4004 通知（`HostNameChanged=true` 且 `NetworkConnectivityLevelChanged=false`）。通知只能辅助对时，无法单独确认 Teredo 或网卡断开。没有权限时跳过相应检查。游戏日志缺少年份，工具根据文件修改日期推断。未见告警无法证明实际出口或整局稳定性。
 
 工具只在本机读取，结果显示在终端，不写报告、不上传日志。服务器用编号代替，报告不包含账号、IP、聊天或启动参数。请勿公开原始日志。
 
@@ -70,6 +77,7 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 | Media (Except YouTube) | Media Smart | Media Fallback 或 Low-Cost Auto | Netflix、X、Telegram、Instagram、Discord、Reddit 等，倍率限制见下文 |
 | Academic Web | DIRECT | DIRECT | 外文学术期刊可手选 Everything Else 或日本节点。中文期刊和校园网直连 |
 | CS2 | DIRECT | 无 | CS2、完美和 5E 共用，可选 PASS 恢复原分流 |
+| Teredo | REJECT | 无 | 规避 Windows 0.9.6 的连接重置问题，可选 PASS 恢复探测 |
 | Firefox | 无 | DIRECT | 仅 Mozilla 生态域名，包括账号同步和插件商店。浏览器访问其他网站按目标网站归组 |
 
 [Concord Smart](https://github.com/concord-net/concord/blob/main/docs/usage.md#smart-groups) 综合测速延迟和实际连接表现选择节点，在 Windows 仅用于通用组与媒体组。TCP 会按注册主域记住选择 1 小时，保留 QUIC 原生放行，并通过增大容差、延长探测/惩罚衰减周期（600 秒）、前置排序候选列表及 `policy-priority` 分层权重减少频繁切节点：同档内轻微偏好港、台、日、新（`1.15`），Media Smart 额外温和偏向非下载低倍率节点（`1.5` / `1.35`），下载专用节点在两组内均大幅降权兜底（`0.15` / `0.12`），Global Smart 中的高倍率节点同样大幅降权（`0.08` / `0.05`）仅作常规节点异常时的兜底。需要严格固定单一出口时，在业务组里直接选择一个节点。
@@ -97,7 +105,7 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 ## 路由与 DNS
 
 - 先处理 Windows 的 IDM 阻断、订阅更新、内网、回环和校园网。订阅域名直连仅覆盖已列出的地址，换服务商时可在 [src/rules.js](./src/rules.js) 补充。
-- Windows 的 CS2 组紧接内网和校园网规则，先于业务域名和通用分流。其他进程仍以已知业务域名优先。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体。Gemini 与 AI Studio 覆盖 `.google.dev`、`.google` 等跨后缀域名，ChatGPT 覆盖 `chat.com` 及核心验证与功能灰度域名以防落入香港等非支持地区。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 与 Antigravity 访问 GitHub 走 Everything Else，访问知网直连，未分类的 ChatGPT、Codex、Antigravity 请求才由进程规则接管。
+- Windows 的 Teredo 探测和 CS2 进程规则紧接内网和校园网规则，先于业务域名和通用分流。其他进程仍以已知业务域名优先。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体。Gemini 与 AI Studio 覆盖 `.google.dev`、`.google` 等跨后缀域名，ChatGPT 覆盖 `chat.com` 及核心验证与功能灰度域名以防落入香港等非支持地区。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 与 Antigravity 访问 GitHub 走 Everything Else，访问知网直连，未分类的 ChatGPT、Codex、Antigravity 请求才由进程规则接管。
 - 专组命中后若所选节点不支持 UDP，同条件的阻断规则会拦住该请求，TCP 仍可使用。部分语音或 QUIC 连接可能不可用。
 - Telegram 与 Google 的 IP 兜底依赖支持这两个分类的 GeoIP 库，保留 `no-resolve`。[Concord 只读 MMDB](https://github.com/concord-net/concord/blob/main/docs/compatibility.md)，Windows 应更新 `GEOIP.metadb`，单独更新 `GeoIP.dat` 无效。末尾的 `GEOIP,CN,DIRECT` 允许为未知域名触发本地解析，方便长尾国内网站直连，其余请求走通用组。
 - DNS 使用 Fake-IP，监听 `127.0.0.1:1053`。北科大 `ustb.edu.cn`、`ustb.cn` 及其子域跳过 Fake-IP 和嗅探，仅使用系统 DNS，直连重解析和节点域名解析也遵守该例外。校内专用记录需要当前系统 DNS 能解析。

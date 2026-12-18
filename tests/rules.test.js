@@ -65,6 +65,16 @@ test("keeps Steam, game domains and generic game categories on the original rout
   });
 });
 
+test("Windows limits the Teredo workaround to the exact server, protocol and port", function () {
+  var rules = buildRules(false);
+  var probe = "AND,((NETWORK,udp),(DST-PORT,3544),(DOMAIN,win1910.ipv6.microsoft.com)),Teredo";
+  var related = /Teredo|3544|ipv6\.microsoft\.com/i;
+  assert.deepEqual(Array.from(rules).filter(function (rule) { return related.test(rule); }), [probe]);
+  assert.ok(indexOfRule(rules, probe) < indexOfRule(rules, "GEOSITE,microsoft@cn,DIRECT"));
+  assert.ok(indexOfRule(rules, probe) < indexOfRule(rules, "GEOSITE,geolocation-!cn,Everything Else"));
+  assert.doesNotMatch(buildRules(true).join("\n"), related);
+});
+
 test("Windows CS2 routes only the game and platform processes before business and UDP rules", function () {
   var rules = buildRules(false);
   var game = rules.filter(function (rule) { return getPolicy(rule) === "CS2"; });

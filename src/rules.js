@@ -47,8 +47,11 @@ function buildRules(isAndroid) {
   ], "DIRECT", "no-resolve");
 
   // @windows
-  // 游戏与平台在业务分类之前共用开关。5E 的 Steam 辅助程序按目录限定，保留 Steam 自身的分流。
   if (!android) {
+    // 仅限制 Windows 默认 Teredo 服务器的 UDP 探测，避免网卡地址反复变化。
+    addRule("AND,((NETWORK,udp),(DST-PORT,3544),(DOMAIN,win1910.ipv6.microsoft.com))", "Teredo");
+
+    // 游戏与平台在业务分类之前共用开关。5E 的 Steam 辅助程序按目录限定，保留 Steam 自身的分流。
     addConditions([
       "PROCESS-NAME,cs2.exe",
       "PROCESS-NAME,5EClient.exe",

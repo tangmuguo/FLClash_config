@@ -16,9 +16,9 @@ function exists(file) {
   try { return fs.statSync(file).isFile(); } catch { return false; }
 }
 
-function windowsQuery(tool, args) {
+function windowsQuery(tool, args, maxBuffer = 1024 * 1024) {
   return execFileSync(path.join(process.env.SystemRoot, 'System32', tool), args, {
-    encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000
+    encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'], timeout: 5000, maxBuffer
   });
 }
 
@@ -60,7 +60,14 @@ function parseGame(text, date, platform) {
   const [year, month, dayOfMonth] = dateParts(date);
   const sessions = [];
   let current = null, detected = platform, lines = 0;
-  for (const line of text.split(/\r?\n/)) {
+  for (let line of text.split(/\r?\n/)) {
+    // CS2 追加新一轮启动日志时会写入 BOM，时间早于 [CommandLine]。
+    // 上次未正常退出时，不能把启动间隔内的 Steam 和系统事件计入上一局。
+    if (/^\uFEFF\d\d\/\d\d /.test(line)) {
+      current = null;
+      detected = platform;
+      line = line.slice(1);
+    }
     const m = line.match(/^(\d\d)\/(\d\d) (\d\d):(\d\d):(\d\d)/);
     if (!m) continue;
     const [, mm, dd, hh, mi, ss] = m.map(Number);
@@ -147,12 +154,49 @@ function readFlClash(date) {
   } catch { return null; }
 }
 
+// 4004 是系统网络变化通知，不能据此确定具体网卡或变化原因。
+function parseNetworkChanges(xml) {
+  const events = [];
+  for (const entry of xml.split('</Event>')) {
+    const id = entry.match(/<EventID(?:\s[^>]*)?>(\d+)<\/EventID>/);
+    const stamp = entry.match(/<TimeCreated\s+SystemTime=["']([^"']+)["']/);
+    if (id?.[1] !== '4004' || !stamp) continue;
+    const fields = new Map();
+    for (const m of entry.matchAll(/<Data\s+Name=["']([^"']+)["'][^>]*>\s*([^<]*?)\s*<\/Data>/g)) {
+      fields.set(m[1], m[2].toLowerCase());
+    }
+    const time = Date.parse(stamp[1]);
+    if (Number.isFinite(time) && fields.get('HostNameChanged') === 'true' &&
+        fields.get('NetworkConnectivityLevelChanged') === 'false') events.push({ time });
+  }
+  return events.sort((a, b) => a.time - b.time);
+}
+
+function readNetworkChanges(date) {
+  // 分日单独查询，避免高频通知挤占 FlClash 网卡连接历史。
+  try {
+    const events = [];
+    for (let day = -1; day <= 1; day++) {
+      const since = new Date(date + 'T00:00:00');
+      since.setDate(since.getDate() + day);
+      const until = new Date(since);
+      until.setDate(until.getDate() + 1);
+      const query = "*[System[EventID=4004 and TimeCreated[@SystemTime>='" + since.toISOString() +
+        "' and @SystemTime<'" + until.toISOString() + "']]]";
+      events.push(...parseNetworkChanges(windowsQuery('wevtutil.exe', [
+        'qe', 'Microsoft-Windows-NetworkProfile/Operational', '/q:' + query, '/f:xml', '/rd:true'
+      ], 16 * 1024 * 1024)));
+    }
+    return events.sort((a, b) => a.time - b.time);
+  } catch { return null; }
+}
+
 function formatTime(t) {
   const d = new Date(t);
   return localDate(d) + ' ' + [d.getHours(), d.getMinutes(), d.getSeconds()].map(n => String(n).padStart(2, '0')).join(':');
 }
 
-function report(game, steam, date, platform, clash) {
+function report(game, steam, date, platform, clash, networkChanges) {
   const out = [];
   const names = new Map();
   for (const s of game.sessions) {
@@ -169,7 +213,13 @@ function report(game, steam, date, platform, clash) {
       }
     }
     for (const w of s.warnings) {
-      out.push(`    停包告警 ${formatTime(w.time)}，已约 ${w.seconds.toFixed(1)} 秒，推算最后收包 ${formatTime(w.time - Math.round(w.seconds) * 1000)}`);
+      const lastReceived = w.time - Math.round(w.seconds * 1000);
+      out.push(`    停包告警 ${formatTime(w.time)}，已约 ${w.seconds.toFixed(1)} 秒，推算最后收包 ${formatTime(Math.round(lastReceived / 1000) * 1000)}`);
+      for (const e of networkChanges || []) {
+        if (Math.abs(e.time - lastReceived) <= 2000) {
+          out.push('    邻近系统网络变化通知 ' + formatTime(e.time) + '（原因未知）');
+        }
+      }
     }
     const label = {
       TIMEDOUT: '超时掉线', EXITING: '退出', DISCONNECT_BY_USER: '用户退出',
@@ -188,7 +238,7 @@ function main(args) {
   for (let i = 0; i < args.length; i++) {
     if (args[i] === '--help') {
       console.log('node scripts/check-cs2.js [--date YYYY-MM-DD] [--flclash] [--steam-dir DIR] [--csgo-dir DIR] [--5e-log FILE] [--pwa-log FILE] [--steam-log FILE]');
-      console.log('默认查今天。加 --flclash 会同时核对 Windows 中名为 FlClash 的网络连接和断开事件。');
+      console.log('默认查今天。加 --flclash 会核对 FlClash 网卡事件和停包附近的系统网络变化通知。');
       return;
     }
     if (args[i] === '--flclash') { opts.flclash = true; continue; }
@@ -224,6 +274,8 @@ function main(args) {
   if (steamText === null) console.log('Steam 日志不可用，无法关联在线断开。');
   const clash = opts.flclash ? readFlClash(opts.date) : undefined;
   if (clash === null) console.log('无法读取 Windows 的 FlClash 网络事件，已跳过该项。');
+  const networkChanges = opts.flclash ? readNetworkChanges(opts.date) : undefined;
+  if (networkChanges === null) console.log('无法读取 Windows 的系统网络变化通知，已跳过该项。');
   let found = false, shown = false;
   for (const [platform, files] of [['5E', fiveFiles], ['完美', pwaFiles]]) {
     for (const file of files) {
@@ -242,7 +294,7 @@ function main(args) {
       }
       const platforms = platform === '完美' ? ['完美'] : ['5E', '未确认'];
       for (const label of platforms) {
-        const rows = report(parsed, steam, opts.date, label, clash);
+        const rows = report(parsed, steam, opts.date, label, clash, networkChanges);
         if (!rows.length) continue;
         shown = true;
         console.log(label === '未确认' ? '未确认平台的游戏日志' : label + ' 游戏日志');
@@ -258,4 +310,4 @@ function main(args) {
 if (require.main === module) {
   try { main(process.argv.slice(2)); } catch (e) { console.error(e.message); process.exitCode = 1; }
 }
-module.exports = { parseGame, parseSteam, parseFlClash, report, dateParts };
+module.exports = { parseGame, parseSteam, parseFlClash, parseNetworkChanges, report, dateParts };

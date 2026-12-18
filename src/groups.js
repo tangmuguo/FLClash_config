@@ -163,6 +163,8 @@ function buildGroups(nodes, isAndroid) {
   if (!isAndroid) {
     // PASS 让新连接从下一条规则继续匹配，保留原来的国内外分流。
     select("CS2", ["DIRECT", "PASS"], qure + "Game.png");
+    // FlClash 0.9.6 会在 Teredo 地址变化时重置所有连接。升级后可独立恢复探测。
+    select("Teredo", ["REJECT", "PASS"], qure + "Microsoft.png");
 
     var hasStandardRegular = nodes.some(function (node) { return !node.high && !node.download; });
     var hasStandard = nodes.some(standard);
