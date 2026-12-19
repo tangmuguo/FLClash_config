@@ -1,4 +1,4 @@
-// 用 FlClash 0.9.6 自带内核检查生成结果，不启动代理服务或读取真实订阅。
+// 用 FlClash 0.9.7 Pre 自带的 Concord 检查 Windows 生成结果，不启动代理服务或读取真实订阅。
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');

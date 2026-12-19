@@ -2,8 +2,8 @@
 function main(config) {
   var nodes = classifyNodes(config);
   var groups = buildGroups(nodes, isAndroid);
-  var network = buildNetwork(isAndroid);
   var rules = buildRules(isAndroid);
+  var network = buildNetwork(isAndroid, rules);
 
   // Mihomo 的节点与策略组共享名称空间，提前给出可定位的错误。
   var groupNames = Object.create(null);

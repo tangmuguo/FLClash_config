@@ -344,7 +344,27 @@ function buildGroups(nodes, isAndroid) {
   return ui.concat(fallbacks, tests);
 }
 
-function buildNetwork(isAndroid) {
+// 两版内核的 DNS 都能匹配完整域名、后缀和 GeoSite。保留规则顺序，避免通用分类抢先命中。
+function addDnsPolicies(policy, rules, domestic) {
+  var overseas = ["Google JP", "ChatGPT", "Bybit", "Media (Except YouTube)", "Everything Else"];
+  rules.forEach(function (rule) {
+    var match = /^(DOMAIN|DOMAIN-SUFFIX|GEOSITE),([^,]+),([^,]+)$/.exec(rule);
+    if (!match || match[3] === "REJECT") return;
+    var prefix = match[1] === "GEOSITE" ? "geosite:" : match[1] === "DOMAIN-SUFFIX" ? "+." : "";
+    var key = prefix + match[2];
+    if (Object.prototype.hasOwnProperty.call(policy, key)) return;
+
+    // DIRECT、Academic Web 和 Android Firefox 默认直连，保留国内解析。
+    if (overseas.indexOf(match[3]) === -1) {
+      policy[key] = domestic.slice();
+      return;
+    }
+    var via = "#" + encodeURIComponent(match[3]);
+    policy[key] = ["https://1.1.1.1/dns-query" + via, "https://8.8.8.8/dns-query" + via];
+  });
+}
+
+function buildNetwork(isAndroid, rules) {
   var fakeIpFilter = [
     "*.lan",
     "*.local",
@@ -354,14 +374,20 @@ function buildNetwork(isAndroid) {
     "*.localdomain"
   ];
 
-  if (!isAndroid) {
-    fakeIpFilter = fakeIpFilter.concat([
-      "localhost.ptlogin2.qq.com",
-      "localhost.sec.qq.com",
-      "+.msftconnecttest.com",
-      "+.msftncsi.com"
-    ]);
-  }
+  var localChecks = isAndroid ? [
+    "connect.rom.miui.com",
+    "connectivitycheck.platform.hicloud.com",
+    "wifi.vivo.com.cn",
+    "+.coloros.com",
+    "+.allawnos.com",
+    "+.heytapmobile.com"
+  ] : [
+    "localhost.ptlogin2.qq.com",
+    "localhost.sec.qq.com",
+    "+.msftconnecttest.com",
+    "+.msftncsi.com"
+  ];
+  if (!isAndroid) fakeIpFilter = fakeIpFilter.concat(localChecks);
 
   fakeIpFilter = fakeIpFilter.concat([
     "+.stun.*.*",
@@ -383,32 +409,22 @@ function buildNetwork(isAndroid) {
 
   fakeIpFilter.push("+.resolver.arpa");
 
-  if (isAndroid) {
-    fakeIpFilter = fakeIpFilter.concat([
-      "connect.rom.miui.com",
-      "connectivitycheck.platform.hicloud.com",
-      "wifi.vivo.com.cn",
-      "+.coloros.com",
-      "+.allawnos.com",
-      "+.heytapmobile.com"
-    ]);
-  }
+  if (isAndroid) fakeIpFilter = fakeIpFilter.concat(localChecks);
 
-  var doh = ["https://doh.pub/dns-query#DIRECT", "https://dns.alidns.com/dns-query#DIRECT"];
-  var domestic = doh.concat("system");
-  // 校内单独解析，先于通用 geosite:cn。节点解析器有独立的策略表。
-  function campusPolicy() {
-    return { "+.ustb.edu.cn": "system", "+.ustb.cn": "system" };
+  var domestic = ["https://doh.pub/dns-query#DIRECT", "https://dns.alidns.com/dns-query#DIRECT"];
+  // 节点解析器只继承本地例外，不能经依赖该节点的代理组查询。
+  function localPolicy(forProxy) {
+    var policy = { "+.ustb.edu.cn": "system", "+.ustb.cn": "system" };
+    if (!forProxy) {
+      policy["+.resolver.arpa"] = "rcode://name_error";
+      if (isAndroid) policy["+.use-application-dns.net"] = "rcode://name_error";
+    }
+    policy["geosite:private"] = "system";
+    return policy;
   }
-  var nameserverPolicy = campusPolicy();
-  nameserverPolicy["+.resolver.arpa"] = "rcode://name_error";
-  if (isAndroid) nameserverPolicy["+.use-application-dns.net"] = "rcode://name_error";
-  nameserverPolicy["geosite:private"] = "system";
-  var domesticSites = ["cn", "microsoft@cn"];
-  if (!isAndroid) domesticSites.push("apple-cn");
-  domesticSites.forEach(function (site) {
-    nameserverPolicy["geosite:" + site] = domestic.slice();
-  });
+  var nameserverPolicy = localPolicy(false);
+  localChecks.forEach(function (key) { nameserverPolicy[key] = domestic.slice(); });
+  addDnsPolicies(nameserverPolicy, rules, domestic);
 
   var dns = {
     enable: true,
@@ -421,17 +437,13 @@ function buildNetwork(isAndroid) {
     "enhanced-mode": "fake-ip",
     "fake-ip-range": "198.18.0.1/16",
     "fake-ip-filter": fakeIpFilter,
-    "default-nameserver": [
-      "223.5.5.5",
-      "119.29.29.29",
-      "tls://223.5.5.5",
-      "tls://119.29.29.29"
-    ],
-    "proxy-server-nameserver": ["223.5.5.5#DIRECT", "119.29.29.29#DIRECT"].concat(domestic),
-    "proxy-server-nameserver-policy": campusPolicy(),
-    "direct-nameserver": domestic,
+    // 用 IP 形式的 DoH 解析国内 DoH 的主机名，启动时也不依赖明文 DNS。
+    "default-nameserver": ["https://223.5.5.5/dns-query", "https://223.6.6.6/dns-query"],
+    "proxy-server-nameserver": domestic.slice(),
+    "proxy-server-nameserver-policy": localPolicy(true),
+    "direct-nameserver": domestic.slice(),
     "direct-nameserver-follow-policy": true,
-    nameserver: doh.concat("223.5.5.5#DIRECT"),
+    nameserver: domestic,
     "nameserver-policy": nameserverPolicy
   };
 
@@ -832,8 +844,8 @@ function buildRules(isAndroid) {
 function main(config) {
   var nodes = classifyNodes(config);
   var groups = buildGroups(nodes, isAndroid);
-  var network = buildNetwork(isAndroid);
   var rules = buildRules(isAndroid);
+  var network = buildNetwork(isAndroid, rules);
 
   // Mihomo 的节点与策略组共享名称空间，提前给出可定位的错误。
   var groupNames = Object.create(null);

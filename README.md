@@ -4,8 +4,8 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 | 平台 | 导入文件 | 平台特有行为 |
 | --- | --- | --- |
-| Windows | [FlClash_Override_Windows.js](./FlClash_Override_Windows.js) | 面向 [FlClash 0.9.6](https://github.com/concord-net/FlClash/releases/tag/v0.9.6) 的 Concord 内核。通用与媒体组默认用 Smart，三个专组默认用 Fallback，CS2、完美和 5E 共用直连开关 |
-| Android | [FlClash_Override_Android.js](./FlClash_Override_Android.js) | Mozilla 服务独立分组，保留手机厂商连通性检测例外，延长后台测速间隔 |
+| Windows | [FlClash_Override_Windows.js](./FlClash_Override_Windows.js) | [FlClash 0.9.7 Pre](https://github.com/concord-net/FlClash/releases/tag/v0.9.7-pre.1%2B1)（Concord）。通用与媒体组默认用 Smart，三个专组默认用 Fallback，CS2、完美和 5E 共用直连开关 |
+| Android | [FlClash_Override_Android.js](./FlClash_Override_Android.js) | [FlClash 0.9.5](https://github.com/concord-net/FlClash/releases/tag/v0.9.5)（Mihomo）。Mozilla 服务独立分组，保留手机厂商连通性检测例外，延长后台测速间隔 |
 
 ## 升级与使用
 
@@ -13,7 +13,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
    - **Windows**：`https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Windows.js`
    - **Android**：`https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Android.js`
 2. 选择**规则模式**。客户端的全局或直连模式会绕过分流。检查额外置顶规则，取消与脚本冲突的 DNS、嗅探覆写项。开启 GeoSite、GeoIP 资源自动更新。
-3. **Windows 先升级到 0.9.6 再同步原地址**。不保证兼容旧版 Mihomo。FlClash 可能记住同名组的旧选择，按下表核对各组默认项（尤其是保留 Smart 的通用与媒体组，以及使用 Fallback 的三个专组）。要让 Smart 自动选路，请清除 Smart 组内手动固定的节点。
+3. **Windows 使用 0.9.7 Pre，Android 使用 0.9.5**，分别同步对应脚本并重新应用配置。FlClash 可能记住同名组的旧选择，按下表核对各组默认项（尤其是 Windows 上使用 Smart 的通用与媒体组，以及使用 Fallback 的三个专组）。要让 Smart 自动选路，请清除 Smart 组内手动固定的节点。
 4. 检查连接日志中的匹配规则和最终节点。节点地区根据名称推断，无法验证真实出口、服务可用地区或固定 IP。请核对实际出口及服务使用条件。
 
 **订阅要求**　必须提供内联 `proxies`。混合订阅只用内联节点生成策略组，保留原有 Provider 配置。纯 `proxy-providers`、空列表、无可用节点和重复名称会明确报错。应用失败时，检查客户端当前实际运行的配置。
@@ -22,7 +22,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 - **Windows**　需要接管非系统代理流量时开启 TUN。Concord 使用内置网络栈，忽略 `tun.stack`。需要进程兜底时将「查找进程」设为 strict 或 always。TUN、MTU、IPv6 和进程查找由客户端控制。
 - **Android**　开启 VPN 和 DNS 劫持，栈模式可选 mixed。进程查找可关闭。关闭「允许应用绕过 VPN」。被访问控制排除的应用不会经过任何脚本规则，包括内置浏览器打开的链接。需要执行专组限制的应用应由 VPN 接管。
-- **两端**　脚本不改变系统路由。若客户端覆盖 DNS、启用额外 DNS 或系统外的加密解析，需单独核查实际解析路径。
+- **两端**　关闭「追加系统DNS」，取消冲突的 DNS 覆写。[Windows Pre](https://github.com/concord-net/FlClash/blob/v0.9.7-pre.1%2B1/lib/common/task.dart#L428-L457) 和 [Android 0.9.5](https://github.com/concord-net/FlClash/blob/v0.9.5/lib/common/task.dart#L344-L375) 都可能在脚本执行后加入系统 DNS。脚本不改变系统路由，应用自带的加密 DNS、未被接管的流量仍需单独检查。
 - **Steam 与下载**　Steam 客户端的登录、在线连接、商店、社区和下载仍按原规则分流，下载可能消耗代理流量。其他游戏和 Android 继续使用通用规则。
 
 ### Windows 上用完美或 5E 玩 CS2
@@ -34,7 +34,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 | CS2 组 | 适用场景 | 对三者新连接的影响 |
 | --- | --- | --- |
 | `DIRECT`（默认） | 完美、5E 对局 | 识别到的游戏、平台和专用辅助进程的 TCP、UDP 都直连，不依赖代理节点的 UDP 能力或 Smart 切换 |
-| `PASS` | 官匹、海外服或停用这项改动 | [继续匹配后面的原有规则](https://github.com/concord-net/concord/blob/1a5fa60285bc2a864a5cd539c55a81f13b31eba0/crates/tunnel/src/route.rs#L454-L480)，国内目标仍可直连，其他目标按原策略处理，后台平台连接也一起切换 |
+| `PASS` | 官匹、海外服或停用这项改动 | [继续匹配后面的原有规则](https://github.com/concord-net/concord/blob/08d5aa526c2826c1912b568f7b355cf3b318fb0e/crates/tunnel/src/route.rs#L497-L519)，国内目标仍可直连，其他目标按原策略处理，后台平台连接也一起切换 |
 
 开关覆盖 `cs2.exe`、`5EClient.exe`、`Bucky64.exe`、`完美世界竞技平台.exe`、完美的 pwautil 和 WmgpOptimizer 系列，以及 5E 的 `vibran` 目录下的 `steamlauncher.exe` 和 `steamnet_check.exe`。未识别的进程继续按原规则处理。没有对公共域名、整段 UDP 端口或服务器 IP 统一放行，也不改变 DNS、Fake-IP、嗅探或 TUN 参数。
 
@@ -118,8 +118,28 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 - Windows 的 CS2 进程规则紧接内网和校园网规则，先于业务域名和通用分流。其他进程仍以已知业务域名优先。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体。Gemini 与 AI Studio 覆盖 `.google.dev`、`.google` 等跨后缀域名，ChatGPT 覆盖 `chat.com` 及核心验证与功能灰度域名以防落入香港等非支持地区。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 与 Antigravity 访问 GitHub 走 Everything Else，访问知网直连，未分类的 ChatGPT、Codex、Antigravity 请求才由进程规则接管。
 - 专组命中后若所选节点不支持 UDP，同条件的阻断规则会拦住该请求，TCP 仍可使用。部分语音或 QUIC 连接可能不可用。
 - Telegram 与 Google 的 IP 兜底依赖支持这两个分类的 GeoIP 库，保留 `no-resolve`。[Concord 只读 MMDB](https://github.com/concord-net/concord/blob/main/docs/compatibility.md)，Windows 应更新 `GEOIP.metadb`，单独更新 `GeoIP.dat` 无效。末尾的 `GEOIP,CN,DIRECT` 允许为未知域名触发本地解析，方便长尾国内网站直连，其余请求走通用组。
-- DNS 使用 Fake-IP，监听 `127.0.0.1:1053`。北科大 `ustb.edu.cn`、`ustb.cn` 及其子域跳过 Fake-IP 和嗅探，仅使用系统 DNS，直连重解析和节点域名解析也遵守该例外。校内专用记录需要当前系统 DNS 能解析。
-- 保留 `resolver.arpa` 和 Android 的 Mozilla 金丝雀域名响应策略。它们无法阻止所有自定义 DoH。`dns.ipv6: false` 抑制 AAAA 回答，IPv6 实际路径仍由客户端和系统网络决定。
+
+### DNS 分流
+
+两端保留 Fake-IP。脚本设置的监听地址为 `127.0.0.1:1053`，实际监听以客户端为准。应用拿到 Fake-IP 时，内核可能直接把域名交给代理节点。下表适用于内核需要查询真实记录的情况。
+
+| 查询对象 | DNS 和出口 |
+| --- | --- |
+| Google、Gemini、YouTube、Google Scholar | 经 `Google JP` 查询海外 DoH |
+| ChatGPT、OpenAI | 经 `ChatGPT` 查询海外 DoH |
+| Bybit | 经 `Bybit` 查询海外 DoH |
+| Netflix、Telegram、Discord 等媒体及 Discord 的 Google 云上传域名 | 经 `Media (Except YouTube)` 查询海外 DoH |
+| GitHub、`geosite:geolocation-!cn` 等已归入通用组的域名 | 经 `Everything Else` 查询海外 DoH |
+| 国内和未分类域名、订阅更新、学术组、Android 的 Firefox 组、系统连通性检测 | 直连腾讯和阿里 DoH（`doh.pub`、`dns.alidns.com`） |
+| 代理节点域名 | 独立直连国内 DoH，避免解析节点时依赖节点自身 |
+| 国内 DoH 服务器的主机名 | 用 IP 地址直连阿里 DoH（`223.5.5.5`、`223.6.6.6`） |
+| 北科大 `ustb.edu.cn`、`ustb.cn` 及子域、`geosite:private` | 仅使用系统 DNS，包括直连重解析和节点解析。北科大域名还跳过 Fake-IP 和嗅探 |
+
+海外上游为 Cloudflare 和 Google 的 DoH（`1.1.1.1`、`8.8.8.8`）。匹配后只查询该组的两个上游，均失败时不回退到国内 DNS。脚本没有配置明文 UDP 上游。**系统 DNS 例外是否加密取决于设备和当前网络**，校内专用记录仍需系统 DNS 能解析。
+
+DNS 策略复用 `DOMAIN`、`DOMAIN-SUFFIX` 和 `GEOSITE` 的顺序。进程、IP、关键词及 UDP 条件只影响流量，未被其他域名规则识别的目标仍用国内 DoH。手选学术组或 Firefox 的代理不会改变其 DNS。海外查询跟随对应组，Smart 可能为不同连接选择不同节点，手动将通用组切到 `DIRECT` 也会让该组直连海外 DoH。
+
+`resolver.arpa` 和 Android 的 `use-application-dns.net` 保留域名不存在响应，无法阻止所有自定义 DoH。`dns.ipv6: false` 抑制 AAAA 回答，IPv6 实际路径仍由客户端和系统网络决定。
 
 ## 构建与测试
 
@@ -133,7 +153,7 @@ node --test
 
 `--check` 仅检查两个产物与源码是否一致。测试使用模拟订阅，覆盖地区冲突、倍率边界、缺失地区、嵌套组、规则优先级、UDP、DNS 和平台差异。无需读取真实订阅。
 
-Windows 还可用本机 FlClash 0.9.6 的内核检查模拟配置。将路径换成实际安装位置。检查使用 `-t`，不会启动代理或切换当前配置，出现警告即失败。
+Windows 还可用本机 FlClash 0.9.7 Pre 的 Concord 内核检查 Windows 模拟配置。将路径换成实际安装位置。检查使用 `-t`，不会启动代理或切换当前配置，出现警告即失败。
 
 ```powershell
 node scripts/check-concord.js 'E:\FlClash\FlClashCore.exe'

@@ -52,6 +52,13 @@ function checkGraph(config) {
     const target = rule.replace(/,no-resolve$/, '').split(',').at(-1);
     assert.ok(builtin.has(target) || groups.has(target), rule);
   }
+  for (const servers of Object.values(config.dns['nameserver-policy'])) {
+    if (!Array.isArray(servers)) continue;
+    for (const server of servers) {
+      const target = decodeURIComponent(server.split('#')[1] || '');
+      assert.ok(target === 'DIRECT' || groups.has(target), 'DNS 引用不存在 ' + server);
+    }
+  }
   return leaves;
 }
 
@@ -67,6 +74,22 @@ for (const platform of ['Windows', 'Android']) {
     ChatGPT: region => !!region && !['HK', 'MO', 'RU'].includes(region),
     [bybit]: region => region === 'KR' || bybitExtras.includes(region),
   };
+
+  test(platform + ' 代理域名的两个 DoH 上游均指向原策略组，缺少专组候选时仍保持限制', () => {
+    const cfg = run(profile(['未知节点']));
+    const policy = cfg.dns['nameserver-policy'];
+    const groups = index(cfg);
+    for (const name of Object.keys(strict)) assert.deepEqual(groups.get(name).proxies, ['REJECT']);
+    const targets = new Set([...Object.keys(strict), media, 'Everything Else']);
+    const prefix = { DOMAIN: '', 'DOMAIN-SUFFIX': '+.', GEOSITE: 'geosite:' };
+    for (const rule of cfg.rules) {
+      const [kind, value, target] = rule.split(',');
+      if (!(kind in prefix) || !targets.has(target)) continue;
+      const servers = policy[prefix[kind] + value];
+      assert.ok(Array.isArray(servers), rule);
+      assert.deepEqual(servers.map(url => decodeURIComponent(new URL(url).hash.slice(1))), [target, target], rule);
+    }
+  });
 
   test(platform + ' 构建一致、保留原始协议和客户端字段、二次执行不改变结果', () => {
     assert.equal(code, bundle(platform));

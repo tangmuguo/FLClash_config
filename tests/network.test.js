@@ -4,13 +4,16 @@ const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
 
-const sourcePath = path.join(__dirname, "..", "src", "network.js");
-const source = fs.readFileSync(sourcePath, "utf8");
 const networkContext = {};
-vm.runInNewContext(source, networkContext, { filename: sourcePath });
+for (const name of ["network.js", "rules.js"]) {
+  const file = path.join(__dirname, "..", "src", name);
+  vm.runInNewContext(fs.readFileSync(file, "utf8"), networkContext, { filename: file });
+}
+
+const domestic = ["https://doh.pub/dns-query#DIRECT", "https://dns.alidns.com/dns-query#DIRECT"];
 
 function buildNetwork(isAndroid) {
-  const result = networkContext.buildNetwork(isAndroid);
+  const result = networkContext.buildNetwork(isAndroid, networkContext.buildRules(isAndroid));
   return JSON.parse(JSON.stringify(result));
 }
 
@@ -35,9 +38,11 @@ test("both platforms route USTB DNS only through system and follow policy", () =
     assert.equal(result.dns["direct-nameserver-follow-policy"], true);
     assert.equal(policy["+.ustb.edu.cn"], "system");
     assert.equal(policy["+.ustb.cn"], "system");
-    assert.deepEqual(result.dns["proxy-server-nameserver-policy"], {
-      "+.ustb.edu.cn": "system", "+.ustb.cn": "system"
-    });
+    const local = { "+.ustb.edu.cn": "system", "+.ustb.cn": "system", "geosite:private": "system" };
+    assert.deepEqual(result.dns["proxy-server-nameserver-policy"], local);
+    assert.deepEqual(Object.fromEntries(Object.entries(policy).filter(([, v]) => v === "system")), local);
+    assert.equal(policy["+.resolver.arpa"], "rcode://name_error");
+    assert.ok(Object.keys(policy).indexOf("+.resolver.arpa") < Object.keys(policy).indexOf("geosite:private"));
     for (const key of ["+.ustb.edu.cn", "+.ustb.cn"]) {
       assert.ok(Object.keys(policy).indexOf(key) < Object.keys(policy).indexOf("geosite:cn"));
     }
@@ -48,42 +53,65 @@ test("both platforms route USTB DNS only through system and follow policy", () =
   });
 });
 
-test("shared domestic, proxy-node and default DNS paths are preserved", () => {
-  const expectedDirectServers = [
-    "https://doh.pub/dns-query#DIRECT",
-    "https://dns.alidns.com/dns-query#DIRECT",
-    "system"
-  ];
-  const expectedNodeServers = [
-    "223.5.5.5#DIRECT",
-    "119.29.29.29#DIRECT",
-    "https://doh.pub/dns-query#DIRECT",
-    "https://dns.alidns.com/dns-query#DIRECT",
-    "system"
-  ];
-  const expectedDomesticPolicy = [
-    "https://doh.pub/dns-query#DIRECT",
-    "https://dns.alidns.com/dns-query#DIRECT",
-    "system"
-  ];
-
+test("国内、未分类、节点和引导解析均使用直连 DoH，不混入明文上游", () => {
   [false, true].forEach((isAndroid) => {
     const dns = buildNetwork(isAndroid).dns;
     const policy = dns["nameserver-policy"];
 
-    assert.deepEqual(dns["direct-nameserver"], expectedDirectServers);
-    assert.deepEqual(dns["proxy-server-nameserver"], expectedNodeServers);
-    assert.deepEqual(policy["geosite:cn"], expectedDomesticPolicy);
+    assert.equal(dns["enhanced-mode"], "fake-ip");
+    assert.equal(dns["respect-rules"], false);
+    assert.equal(dns.fallback, undefined);
+    assert.deepEqual(dns["default-nameserver"], [
+      "https://223.5.5.5/dns-query", "https://223.6.6.6/dns-query"
+    ]);
+    for (const key of ["nameserver", "direct-nameserver", "proxy-server-nameserver"]) {
+      assert.deepEqual(dns[key], domestic, key);
+    }
+    for (const key of [
+      "geosite:cn", "geosite:microsoft@cn", "geosite:category-scholar-cn", "geosite:category-scholar-!cn",
+      "+.edu.cn", "+.cnki.net", "+.nature.com", "+.bilibili.com", "+.doh.pub", "+.alidns.com",
+      "+.750bet.shop", "+.pqjc.site", "+.0b96e976-9ec3-44c0-aa2b-30bf8b0792ea.com"
+    ]) assert.deepEqual(policy[key], domestic, key);
+    for (const [key, servers] of Object.entries(policy)) {
+      if (servers === "system" || servers === "rcode://name_error") continue;
+      assert.ok(servers.length > 0 && servers.every(s => s.startsWith("https://")), key);
+    }
     assert.equal(policy["geosite:steam@cn"], undefined);
     lacks(dns["fake-ip-filter"], "+.srv.nintendo.net");
     has(dns["fake-ip-filter"], "+.stun.*.*");
-    assert.deepEqual(policy["geosite:microsoft@cn"], expectedDomesticPolicy);
-    assert.deepEqual(dns.nameserver, [
-      "https://doh.pub/dns-query#DIRECT",
-      "https://dns.alidns.com/dns-query#DIRECT",
-      "223.5.5.5#DIRECT"
-    ]);
   });
+});
+
+test("已知海外域名仅经对应业务组查询，精确例外先于宽泛分类", () => {
+  const upload = "discord-attachments-uploads-prd.storage.googleapis.com";
+  const cases = {
+    "Google JP": ["geosite:google", "geosite:google-gemini", "geosite:youtube", "+.googleapis.com",
+      "scholar.google.com", "+.googlevideo.com", "+.ai.google.dev", "+.youtube.com"],
+    "ChatGPT": ["geosite:openai", "+.chatgpt.com", "+.openai.com", "+.oaistatic.com", "+.chat.com"],
+    "Bybit": ["geosite:bybit", "+.bybit.com", "+.bytick.com", "+.bycsi.com"],
+    "Media (Except YouTube)": [upload, "geosite:netflix", "geosite:telegram", "+.discord.com", "+.nflxvideo.net"],
+    "Everything Else": ["geosite:github", "geosite:geolocation-!cn", "+.z-library.sk"]
+  };
+  for (const isAndroid of [false, true]) {
+    const policy = buildNetwork(isAndroid).dns["nameserver-policy"];
+    const keys = Object.keys(policy);
+    for (const [group, patterns] of Object.entries(cases)) {
+      const via = "#" + encodeURIComponent(group);
+      for (const key of patterns) {
+        assert.deepEqual(policy[key], [
+          "https://1.1.1.1/dns-query" + via, "https://8.8.8.8/dns-query" + via
+        ], key);
+      }
+    }
+    assert.ok(keys.indexOf(upload) < keys.indexOf("+.googleapis.com"));
+    assert.ok(keys.indexOf("scholar.google.com") < keys.indexOf("geosite:category-scholar-!cn"));
+    for (const key of ["+.pqjc.site", "geosite:microsoft@cn", "geosite:openai", "geosite:bybit",
+      "geosite:google", "geosite:telegram", "geosite:category-scholar-!cn", "geosite:github"]) {
+      assert.ok(keys.indexOf(key) < keys.indexOf("geosite:geolocation-!cn"), key);
+    }
+    assert.ok(keys.every(k => !/^(?:GEOIP|PROCESS|DOMAIN-KEYWORD|AND|NETWORK|MATCH)|^\+?\*$/i.test(k)));
+    assert.equal(policy["+." + upload], undefined);
+  }
 });
 
 test("Windows retains its hosts, connectivity, Apple and push exceptions", () => {
@@ -98,11 +126,9 @@ test("Windows retains its hosts, connectivity, Apple and push exceptions", () =>
     "+.msftconnecttest.com",
     "+.msftncsi.com"
   ].forEach((item) => has(filter, item));
-  assert.deepEqual(policy["geosite:apple-cn"], [
-    "https://doh.pub/dns-query#DIRECT",
-    "https://dns.alidns.com/dns-query#DIRECT",
-    "system"
-  ]);
+  assert.deepEqual(policy["geosite:apple-cn"], domestic);
+  assert.deepEqual(policy["+.msftconnecttest.com"], domestic);
+  assert.equal(policy["geosite:mozilla"], undefined);
   has(result.sniffer["skip-domain"], "+.push.apple.com");
   lacks(filter, "+.use-application-dns.net");
   lacks(filter, "connect.rom.miui.com");
@@ -126,6 +152,9 @@ test("Android retains its Mozilla and device connectivity exceptions", () => {
     "+.heytapmobile.com"
   ].forEach((item) => has(filter, item));
   assert.equal(policy["+.use-application-dns.net"], "rcode://name_error");
+  assert.deepEqual(policy["geosite:mozilla"], domestic);
+  assert.deepEqual(policy["+.firefox.com"], domestic);
+  assert.deepEqual(policy["connect.rom.miui.com"], domestic);
   lacks(filter, "localhost.ptlogin2.qq.com");
   lacks(filter, "+.msftconnecttest.com");
   lacks(result.sniffer["skip-domain"], "+.push.apple.com");
