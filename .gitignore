@@ -5,6 +5,7 @@
 *.db
 shared_preferences.json
 backup_*/
+/flclash-backups/
 
 # 临时文件与日志
 .mihomo-verify-*/
