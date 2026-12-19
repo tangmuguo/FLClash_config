@@ -102,21 +102,17 @@ for (const platform of ['Windows', 'Android']) {
     assert.deepEqual(config.tun, orig.tun);
     assert.equal(config['find-process-mode'], 'always');
     const groups = index(config);
+    assert.equal(groups.has('Teredo'), false);
     for (const [name, group] of groups) {
-      if (name !== 'CS2' && name !== 'Teredo') {
-        assert.ok(!group.proxies.includes('CS2') && !group.proxies.includes('Teredo') && !group.proxies.includes('PASS'), name);
-      }
+      if (name !== 'CS2') assert.ok(!group.proxies.includes('CS2') && !group.proxies.includes('PASS'), name);
     }
     if (mobile) {
       assert.equal(groups.has('CS2'), false);
-      assert.equal(groups.has('Teredo'), false);
-      assert.doesNotMatch(code, /cs2\.exe|5EClient|Bucky64|完美世界竞技平台|vibran|WmgpOptimizer|pwautil|Teredo|win1910/i);
+      assert.doesNotMatch(code, /cs2\.exe|5EClient|Bucky64|完美世界竞技平台|vibran|WmgpOptimizer|pwautil/i);
       return;
     }
     assert.equal(groups.get('CS2').type, 'select');
     assert.deepEqual(groups.get('CS2').proxies, ['DIRECT', 'PASS']);
-    assert.equal(groups.get('Teredo').type, 'select');
-    assert.deepEqual(groups.get('Teredo').proxies, ['REJECT', 'PASS']);
     assert.deepEqual(checkGraph(config)('CS2'), new Set(['DIRECT', 'PASS']));
     assert.ok(config.rules.includes('PROCESS-NAME,cs2.exe,CS2'));
     assert.doesNotMatch(JSON.stringify([config.dns, config.sniffer]), /steam|5eplay|wmpvp|pwesports|cs2\.exe|teredo|win1910/i);
@@ -323,7 +319,7 @@ for (const platform of ['Windows', 'Android']) {
     assert.throws(() => run({ 'proxy-providers': { p: { type: 'file' } } }), /provider/i);
     assert.throws(() => run(profile(['Google JP', 'JP 01'])), /重名/);
     assert.throws(() => run(profile(['ChatGPT', 'KR 01'])), /重名/);
-    if (!mobile) for (const name of ['Global Smart', 'Media Smart', 'CS2', 'Teredo']) {
+    if (!mobile) for (const name of ['Global Smart', 'Media Smart', 'CS2']) {
       assert.throws(() => run(profile([name, 'JP 01', 'KR 01'])), /重名/, name);
     }
   });

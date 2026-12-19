@@ -311,8 +311,6 @@ function buildGroups(nodes, isAndroid) {
   if (!isAndroid) {
     // PASS 让新连接从下一条规则继续匹配，保留原来的国内外分流。
     select("CS2", ["DIRECT", "PASS"], qure + "Game.png");
-    // FlClash 0.9.6 会在 Teredo 地址变化时重置所有连接。升级后可独立恢复探测。
-    select("Teredo", ["REJECT", "PASS"], qure + "Microsoft.png");
 
     var hasStandardRegular = nodes.some(function (node) { return !node.high && !node.download; });
     var hasStandard = nodes.some(standard);
@@ -517,11 +515,8 @@ function buildRules(isAndroid) {
     "IP-CIDR,202.204.48.0/20", "IP-CIDR6,2001:da8::/32"
   ], "DIRECT", "no-resolve");
 
+  // 游戏与平台在业务分类之前共用开关。5E 的 Steam 辅助程序按目录限定，保留 Steam 自身的分流。
   if (!android) {
-    // 仅限制 Windows 默认 Teredo 服务器的 UDP 探测，避免网卡地址反复变化。
-    addRule("AND,((NETWORK,udp),(DST-PORT,3544),(DOMAIN,win1910.ipv6.microsoft.com))", "Teredo");
-
-    // 游戏与平台在业务分类之前共用开关。5E 的 Steam 辅助程序按目录限定，保留 Steam 自身的分流。
     addConditions([
       "PROCESS-NAME,cs2.exe",
       "PROCESS-NAME,5EClient.exe",

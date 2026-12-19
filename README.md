@@ -27,7 +27,7 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 ### Windows 上用完美或 5E 玩 CS2
 
-1. 同步 Windows 脚本并应用配置，在 FlClash 选**规则模式**，开启 **TUN**，将「查找进程」设为 **always**（也可用 strict）。确认「代理」页出现 **CS2** 和 **Teredo** 两个组。
+1. 同步 Windows 脚本并应用配置，在 FlClash 选**规则模式**，开启 **TUN**，将「查找进程」设为 **always**（也可用 strict）。确认「代理」页出现 **CS2** 组。
 2. 打开平台前选好下表中的模式。完美和 5E 都用同一个 `cs2.exe`，脚本无法根据启动来源自动切换。FlClash 可能记住上一次的选择。
 3. 从平台启动游戏并进服，在「连接」中查看 `cs2.exe` 的 UDP 流量。用 `DIRECT` 时，比赛连接应经过 CS2 组并以 `DIRECT` 为出口。进程为空时先检查进程查找和 TUN 是否生效。若客户端已提前命中其他规则，检查额外置顶规则。
 
@@ -42,15 +42,13 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 FlClash 0.9.6 可能把 Windows 的 Teredo 隧道地址变化当成网络切换，重置经过内核的连接。TUN 下的 `DIRECT` 也会受影响，FlClash 网卡本身可以一直保持连接。详见[上游问题记录](https://github.com/concord-net/FlClash/issues/3225)和[官方修复](https://github.com/concord-net/FlClash/commit/250ac34443a41bacb0489e3f6c8094e5e6852edd)。
 
-**优先使用含官方修复的版本。** [v0.9.7-pre.1+1 发布说明](https://github.com/concord-net/FlClash/releases/tag/v0.9.7-pre.1%2B1)已列出修复。更新后可将 `Teredo` 组切为 `PASS`，让探测恢复原分流。
-
-**0.9.6 用户注意**　`Teredo → REJECT`（默认）只拦截内核识别为 `win1910.ipv6.microsoft.com` 的 UDP 3544 探测。实测即使流量统计出现 `REJECT`，Windows 仍可能增删 Teredo 地址并触发全连接重置。该组与 CS2 独立，退出游戏后仍然生效。脚本无法修改 Windows 隧道设置。
+[v0.9.7-pre.1+1 发布说明](https://github.com/concord-net/FlClash/releases/tag/v0.9.7-pre.1%2B1)已列出修复。仅拦截探测包仍可能发生隧道地址变化，因此覆写脚本不再单独处理 Teredo。同步脚本不会改变 Windows 的隧道设置。
 
 如果复现了上述问题、暂时保留 0.9.6 且不用 Xbox 等依赖 Teredo 的服务，可在对局外单独禁用系统 Teredo。该设置会在退出 FlClash 后保留，不关闭普通 IPv6。按 [Microsoft 的 netsh 说明](https://learn.microsoft.com/zh-cn/windows-server/administration/windows-commands/netsh-interface)操作。
 
 1. 用 `netsh interface teredo show state` 记录原来的 `Type`。仅有 `State = offline` 时仍可能重试。
 2. 在管理员终端运行 `netsh interface teredo set state type=disabled`，再次核对 `Type = disabled`。
-3. 要恢复时，在管理员终端把类型改回第 1 步的值。例如原值为 `natawareclient` 时运行 `netsh interface teredo set state type=natawareclient`，同时将 FlClash 的 `Teredo` 组切为 `PASS`。只切换策略组无法重新启用系统隧道。
+3. 要恢复时，在管理员终端把类型改回第 1 步的值。例如原值为 `natawareclient` 时运行 `netsh interface teredo set state type=natawareclient`。
 
 **开局前应用配置，对局中保持设置不变。** 已建立的连接可能沿用原出口，建议从新连接测试。可先打超过 10 分钟的 5E 死斗，再核对有无停包和同期 Steam 断开。Steam 仍按原规则分流。若另用 UU 加速器，沿用原先的独立用法，先关闭 FlClash 和 TUN，再开加速器。
 
@@ -90,7 +88,6 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 | Media (Except YouTube) | Media Smart | Media Fallback 或 Low-Cost Auto | Netflix、X、Telegram、Instagram、Discord、Reddit 等，倍率限制见下文 |
 | Academic Web | DIRECT | DIRECT | 外文学术期刊可手选 Everything Else 或日本节点。中文期刊和校园网直连 |
 | CS2 | DIRECT | 无 | CS2、完美和 5E 共用，可选 PASS 恢复原分流 |
-| Teredo | REJECT | 无 | 仅拦截指定的 Teredo 探测，PASS 恢复原分流。独立于 Windows 的隧道设置 |
 | Firefox | 无 | DIRECT | 仅 Mozilla 生态域名，包括账号同步和插件商店。浏览器访问其他网站按目标网站归组 |
 
 [Concord Smart](https://github.com/concord-net/concord/blob/main/docs/usage.md#smart-groups) 综合测速延迟和实际连接表现选择节点，在 Windows 仅用于通用组与媒体组。TCP 会按注册主域记住选择 1 小时，保留 QUIC 原生放行，并通过增大容差、延长探测/惩罚衰减周期（600 秒）、前置排序候选列表及 `policy-priority` 分层权重减少频繁切节点：同档内轻微偏好港、台、日、新（`1.15`），Media Smart 额外温和偏向非下载低倍率节点（`1.5` / `1.35`），下载专用节点在两组内均大幅降权兜底（`0.15` / `0.12`），Global Smart 中的高倍率节点同样大幅降权（`0.08` / `0.05`）仅作常规节点异常时的兜底。需要严格固定单一出口时，在业务组里直接选择一个节点。
@@ -118,7 +115,7 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 ## 路由与 DNS
 
 - 先处理 Windows 的 IDM 阻断、订阅更新、内网、回环和校园网。订阅域名直连仅覆盖已列出的地址，换服务商时可在 [src/rules.js](./src/rules.js) 补充。
-- Windows 的 Teredo 探测和 CS2 进程规则紧接内网和校园网规则，先于业务域名和通用分流。其他进程仍以已知业务域名优先。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体。Gemini 与 AI Studio 覆盖 `.google.dev`、`.google` 等跨后缀域名，ChatGPT 覆盖 `chat.com` 及核心验证与功能灰度域名以防落入香港等非支持地区。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 与 Antigravity 访问 GitHub 走 Everything Else，访问知网直连，未分类的 ChatGPT、Codex、Antigravity 请求才由进程规则接管。
+- Windows 的 CS2 进程规则紧接内网和校园网规则，先于业务域名和通用分流。其他进程仍以已知业务域名优先。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体。Gemini 与 AI Studio 覆盖 `.google.dev`、`.google` 等跨后缀域名，ChatGPT 覆盖 `chat.com` 及核心验证与功能灰度域名以防落入香港等非支持地区。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 与 Antigravity 访问 GitHub 走 Everything Else，访问知网直连，未分类的 ChatGPT、Codex、Antigravity 请求才由进程规则接管。
 - 专组命中后若所选节点不支持 UDP，同条件的阻断规则会拦住该请求，TCP 仍可使用。部分语音或 QUIC 连接可能不可用。
 - Telegram 与 Google 的 IP 兜底依赖支持这两个分类的 GeoIP 库，保留 `no-resolve`。[Concord 只读 MMDB](https://github.com/concord-net/concord/blob/main/docs/compatibility.md)，Windows 应更新 `GEOIP.metadb`，单独更新 `GeoIP.dat` 无效。末尾的 `GEOIP,CN,DIRECT` 允许为未知域名触发本地解析，方便长尾国内网站直连，其余请求走通用组。
 - DNS 使用 Fake-IP，监听 `127.0.0.1:1053`。北科大 `ustb.edu.cn`、`ustb.cn` 及其子域跳过 Fake-IP 和嗅探，仅使用系统 DNS，直连重解析和节点域名解析也遵守该例外。校内专用记录需要当前系统 DNS 能解析。
