@@ -53,11 +53,15 @@ test("returns ES5 rule arrays with platform-specific policy names", function () 
   assert.equal(android.indexOf("GEOSITE,apple-cn,DIRECT"), -1);
 });
 
-test("keeps Steam, game domains and generic game categories on the original routes", function () {
+test("keeps Steam, game domains and generic game categories on the original routes while routing steam@cn direct", function () {
   [false, true].forEach(function (android) {
     var rules = buildRules(android);
-    var general = rules.filter(function (rule) { return getPolicy(rule) !== "CS2"; });
+    var general = rules.filter(function (rule) {
+      return getPolicy(rule) !== "CS2" && rule !== "GEOSITE,steam@cn,DIRECT";
+    });
     assert.doesNotMatch(general.join("\n"), /steam|category-games|st\.dl\.(eccdnx\.com|bscstorage\.net)|5eplay|wmpvp|perfectworld|cs2\.exe/i);
+    assert.ok(indexOfRule(rules, "GEOSITE,steam@cn,DIRECT") < indexOfRule(rules, "GEOSITE,geolocation-!cn,Everything Else"));
+    assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,bilivideo.cn,DIRECT") < indexOfRule(rules, "GEOSITE,geolocation-!cn,Everything Else"));
     indexOfRule(rules, "GEOSITE,geolocation-!cn,Everything Else");
     indexOfRule(rules, "GEOSITE,cn,DIRECT");
     indexOfRule(rules, "GEOIP,CN,DIRECT");
@@ -144,8 +148,30 @@ test("prioritizes known business domains over Windows process fallback", functio
   assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,ai.google.dev,Google JP") < antigravity);
 
   assert.equal(buildRules(true).some(function (rule) {
-    return rule.indexOf("PROCESS-NAME,") === 0;
+    return rule.indexOf("PROCESS-NAME,") === 0 || rule.indexOf("PROCESS-PATH-REGEX,") === 0;
   }), false);
+
+  var agyHelperRule = rules.find(function (item) {
+    return item.startsWith("PROCESS-PATH-REGEX,") && item.endsWith(",Google JP");
+  });
+  assert.ok(agyHelperRule);
+  assert.ok(indexOfRule(rules, "GEOSITE,github,Everything Else") < rules.indexOf(agyHelperRule));
+  assert.ok(indexOfRule(rules, "DOMAIN-SUFFIX,cnki.net,DIRECT") < rules.indexOf(agyHelperRule));
+  var agyPattern = new RegExp(agyHelperRule.split(",")[1].slice(4), "i");
+  [
+    "C:\\Users\\sunmu\\AppData\\Local\\Programs\\antigravity\\resources\\bin\\language_server.exe",
+    "C:/Program Files/Antigravity/resources/bin/agy-desktop-rtc.exe",
+    "D:\\Antigravity\\resources\\bin\\agy-desktop-helper.exe"
+  ].forEach(function (exePath) {
+    assert.match(exePath, agyPattern);
+  });
+  [
+    "C:\\Users\\sunmu\\AppData\\Local\\Programs\\cursor\\resources\\bin\\language_server.exe",
+    "D:\\OtherIDE\\language_server.exe",
+    "C:\\Antigravity\\language_server.exe"
+  ].forEach(function (exePath) {
+    assert.doesNotMatch(exePath, agyPattern);
+  });
 });
 
 test("covers ChatGPT and Gemini cross-TLD and feature-gate domains without overbroad third-party rules", function () {

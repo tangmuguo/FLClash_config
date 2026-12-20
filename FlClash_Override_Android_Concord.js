@@ -125,7 +125,49 @@ function classifyNodes(config) {
 
   var info = /剩余|流量(?:用量|信息|包|重置|剩余|已用|[:：])|到期|重置|套餐|官网|网址|订阅|已用|总共|失联|不限时|有效期|过期|交流群|通知群|(?:^|[^a-z])(?:expires?|expired|traffic|remaining|reset|subscription|quota|renewal)(?:$|[^a-z])/i;
   var download = /下载|(?:^|[^a-z])downloads?(?:$|[^a-z])/i;
-  var builtin = /^(?:DIRECT|REJECT|REJECT-DROP|PASS|PASS-RULE|COMPATIBLE|GLOBAL)$/i;
+  var builtin = /^(?:DIRECT|REJECT|REJECT-(?:DROP|NO-DROP|TINYGIF|IMG|DICT|ARRAY|200|VIDEO)|PASS|PASS-RULE|COMPATIBLE|GLOBAL|TAILSCALE)$/i;
+  var supportedTypes = /^(?:ss|vmess|vless|trojan|hysteria2|tuic|anytls|socks5|http|wireguard|masque|openvpn|hysteria|ssr|snell|mieru|ssh|shadowquic|gost-relay|naive|easytier)$/i;
+  var unsupportedSsCiphers = /^(?:aes-192-(?:gcm|ccm)|x?chacha8-ietf-poly1305|rabbit128-poly1305|aegis-(?:128l|256)|aez-384|deoxys-ii-256-128|lea-(?:128|192|256)-gcm|ascon128a?|2022-blake3-aes-(?:128|256)-ccm)$/i;
+
+  function hasOption(box, keys) {
+    if (!box || typeof box !== "object") return false;
+    for (var k = 0; k < keys.length; k++) {
+      var val = box[keys[k]];
+      if (typeof val === "string" ? val.trim() : val) return true;
+    }
+    return false;
+  }
+
+  function isConcordUnsupported(proxy) {
+    if (proxy.type !== undefined) {
+      if (typeof proxy.type !== "string" || !supportedTypes.test(proxy.type.trim())) return true;
+    }
+    var kind = typeof proxy.type === "string" ? proxy.type.trim().toLowerCase() : "";
+    if (typeof proxy.network === "string" && /^(?:mkcp|kcp|mekya)$/i.test(proxy.network.trim())) return true;
+    if (kind === "ss") {
+      if (typeof proxy.plugin === "string" && /^(?:restls|kcptun)$/i.test(proxy.plugin.trim())) return true;
+      if (typeof proxy.cipher === "string" && unsupportedSsCiphers.test(proxy.cipher.trim())) return true;
+    }
+    if (kind === "trojan" && proxy["ss-opts"] && proxy["ss-opts"].enabled &&
+        typeof proxy["ss-opts"].method === "string" &&
+        /^(?:aes-192-(?:gcm|ccm)|x?chacha8-ietf-poly1305)$/i.test(proxy["ss-opts"].method.trim())) {
+      return true;
+    }
+    if (/^(?:vmess|vless|trojan|anytls)$/.test(kind)) {
+      if (hasOption(proxy["restls-opts"], ["password", "version-hint", "restls-script"])) return true;
+      var down = proxy["xhttp-opts"] && proxy["xhttp-opts"]["download-settings"];
+      if (down && hasOption(down["restls-opts"], ["password", "version-hint", "restls-script"])) return true;
+      if (kind === "vmess" && hasOption(proxy["tlsmirror-opts"], ["primary-key"])) return true;
+    }
+    if (kind === "hysteria" && typeof proxy.protocol === "string" && /^faketcp$/i.test(proxy.protocol.trim())) return true;
+    if (kind === "snell" && proxy["obfs-opts"] && typeof proxy["obfs-opts"].mode === "string" &&
+        /^restls$/i.test(proxy["obfs-opts"].mode.trim())) {
+      return true;
+    }
+    return false;
+  }
+  var quarantined = Object.create(null);
+  var dialers = Object.create(null);
   var seen = Object.create(null);
   var nodes = [];
   config.proxies.forEach(function (proxy, i) {
@@ -137,12 +179,31 @@ function classifyNodes(config) {
     seen[name] = true;
     if (builtin.test(name.trim())) throw new Error("代理节点使用了内核保留名称：" + name);
     if (info.test(name) || /^(direct|reject|reject-drop|pass|pass-rule|dns|rematch)$/i.test(proxy.type)) return;
+    if (isConcordUnsupported(proxy)) {
+      quarantined[name] = true;
+      return;
+    }
+    if (typeof proxy["dialer-proxy"] === "string" && proxy["dialer-proxy"].trim()) {
+      dialers[name] = proxy["dialer-proxy"].trim();
+    }
     var price = priceOf(name);
     nodes.push({
       name: name, region: regionOf(name), multiplier: price.multiplier,
       high: price.high, low: price.low, download: download.test(name)
     });
   });
+  var dropped = true;
+  while (dropped) {
+    dropped = false;
+    nodes = nodes.filter(function (node) {
+      if (dialers[node.name] && quarantined[dialers[node.name]]) {
+        quarantined[node.name] = true;
+        dropped = true;
+        return false;
+      }
+      return true;
+    });
+  }
   if (!nodes.length) throw new Error("内联 proxies 中没有可用节点，请检查订阅。");
   return nodes;
 }
@@ -242,7 +303,7 @@ function buildGroups(nodes, isAndroid) {
   select(media, [mediaDefault].concat(low, normal, general), mediaIcon);
   if (isAndroid) select("Firefox", ["DIRECT", general].concat(jpOptions, names(jp)));
   restricted(bybit, bybitPool, ["Bybit Fallback"], bybitIcon);
-  select("Academic Web", ["DIRECT", general].concat(names(jp.slice(0, 5))), qure + "Scholar.png");
+  select("Academic Web", ["DIRECT"].concat(jp.length ? [japan] : [], general), qure + "Scholar.png");
 
   probe("Global Fallback", autoPool(nodes), "https://img.icons8.com/fluency/96/shield.png");
   probe(japan, names(jpAuto), qure + "Japan.png");
@@ -298,7 +359,7 @@ function buildGroups(nodes, isAndroid) {
     var entry = group(name, "smart", candidates, selector.icon);
     entry.url = "https://www.gstatic.com/generate_204";
     entry["expected-status"] = "204";
-    entry.interval = 600;
+    entry.interval = 300 * (isAndroid ? 2 : 1);
     entry.timeout = 3000;
     entry["max-failed-times"] = 3;
     entry.lazy = true;
@@ -396,6 +457,11 @@ function buildNetwork(isAndroid, rules) {
     "+.music.163.com",
     "+.126.net"
   ]);
+  fakeIpFilter = fakeIpFilter.concat([
+    "+.stun.*.*.*.*",
+    "+.stun.*.*.*.*.*",
+    "*.mcdn.bilivideo.cn"
+  ]);
 
   if (isAndroid) {
     fakeIpFilter.push("+.use-application-dns.net");
@@ -422,7 +488,6 @@ function buildNetwork(isAndroid, rules) {
 
   var dns = {
     enable: true,
-    listen: "127.0.0.1:1053",
     "prefer-h3": false,
     ipv6: false,
     "use-hosts": false,
@@ -700,6 +765,10 @@ function buildRules(isAndroid) {
     "DOMAIN-SUFFIX,alidns.com",
     "GEOSITE,bilibili",
     "GEOSITE,microsoft@cn"
+  ]);
+  addDirectConditions([
+    "DOMAIN-SUFFIX,bilivideo.cn",
+    "GEOSITE,steam@cn"
   ]);
   if (!android) {
     addDirectConditions([

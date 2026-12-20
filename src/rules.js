@@ -243,6 +243,12 @@ function buildRules(isAndroid) {
     "GEOSITE,bilibili",
     "GEOSITE,microsoft@cn"
   ]);
+  // @concord
+  addDirectConditions([
+    "DOMAIN-SUFFIX,bilivideo.cn",
+    "GEOSITE,steam@cn"
+  ]);
+  // @endconcord
   if (!android) {
     addDirectConditions([
       "GEOSITE,apple-cn",
@@ -329,6 +335,9 @@ function buildRules(isAndroid) {
     ], "DIRECT");
 
     addConditions([
+      // @windows
+      "PROCESS-PATH-REGEX,(?i)[\\\\/]antigravity[\\\\/]resources[\\\\/]bin[\\\\/](language_server|agy-desktop-rtc|agy-desktop-helper)\\.exe$",
+      // @endwindows
       "PROCESS-NAME,Antigravity.exe"
     ], googlePolicy);
 

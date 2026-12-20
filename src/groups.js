@@ -93,7 +93,12 @@ function buildGroups(nodes, isAndroid) {
   select(media, [mediaDefault].concat(low, normal, general), mediaIcon);
   if (isAndroid) select("Firefox", ["DIRECT", general].concat(jpOptions, names(jp)));
   restricted(bybit, bybitPool, ["Bybit Fallback"], bybitIcon);
+  // @mihomo
   select("Academic Web", ["DIRECT", general].concat(names(jp.slice(0, 5))), qure + "Scholar.png");
+  // @endmihomo
+  // @concord
+  select("Academic Web", ["DIRECT"].concat(jp.length ? [japan] : [], general), qure + "Scholar.png");
+  // @endconcord
 
   probe("Global Fallback", autoPool(nodes), "https://img.icons8.com/fluency/96/shield.png");
   probe(japan, names(jpAuto), qure + "Japan.png");
@@ -155,7 +160,7 @@ function buildGroups(nodes, isAndroid) {
     var entry = group(name, "smart", candidates, selector.icon);
     entry.url = "https://www.gstatic.com/generate_204";
     entry["expected-status"] = "204";
-    entry.interval = 600;
+    entry.interval = 300 * (isAndroid ? 2 : 1);
     entry.timeout = 3000;
     entry["max-failed-times"] = 3;
     entry.lazy = true;

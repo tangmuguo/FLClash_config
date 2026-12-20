@@ -76,9 +76,13 @@ test("国内、未分类、节点和引导解析均使用直连 DoH，不混入�
       if (servers === "system" || servers === "rcode://name_error") continue;
       assert.ok(servers.length > 0 && servers.every(s => s.startsWith("https://")), key);
     }
-    assert.equal(policy["geosite:steam@cn"], undefined);
+    assert.deepEqual(policy["geosite:steam@cn"], domestic);
+    assert.deepEqual(policy["+.bilivideo.cn"], domestic);
     lacks(dns["fake-ip-filter"], "+.srv.nintendo.net");
     has(dns["fake-ip-filter"], "+.stun.*.*");
+    has(dns["fake-ip-filter"], "+.stun.*.*.*.*");
+    has(dns["fake-ip-filter"], "+.stun.*.*.*.*.*");
+    has(dns["fake-ip-filter"], "*.mcdn.bilivideo.cn");
   });
 });
 

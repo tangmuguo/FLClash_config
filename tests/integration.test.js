@@ -116,9 +116,7 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
       assert.equal(group['expected-status'], '204');
       assert.equal(group.timeout, 3000);
       assert.equal(group.lazy, true);
-      const expectedInterval = group.type === 'smart'
-        ? 600
-        : (group.type === 'fallback' ? 300 : 600) * (mobile ? 2 : 1);
+      const expectedInterval = (group.type === 'smart' || group.type === 'fallback' ? 300 : 600) * (mobile ? 2 : 1);
       assert.equal(group.interval, expectedInterval, group.name);
       if (group.type === 'smart') assert.equal(group['max-failed-times'], 3);
       if (!concord) assert.notEqual(group.type, 'smart');
@@ -147,7 +145,10 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
     assert.deepEqual(groups.get('CS2').proxies, ['DIRECT', 'PASS']);
     assert.deepEqual(checkGraph(config)('CS2'), new Set(['DIRECT', 'PASS']));
     assert.ok(config.rules.includes('PROCESS-NAME,cs2.exe,CS2'));
-    assert.doesNotMatch(JSON.stringify([config.dns, config.sniffer]), /steam|5eplay|wmpvp|pwesports|cs2\.exe|teredo|win1910/i);
+    const sanitizedPolicy = { ...config.dns['nameserver-policy'] };
+    delete sanitizedPolicy['geosite:steam@cn'];
+    assert.doesNotMatch(JSON.stringify([{ ...config.dns, 'nameserver-policy': sanitizedPolicy }, config.sniffer]),
+      /steam|5eplay|wmpvp|pwesports|cs2\.exe|teredo|win1910/i);
   });
 
   test(platform + ' 顺序回退组价格档优先，ChatGPT 同档日本优先', () => {
@@ -227,7 +228,7 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
       assert.equal(group.type, 'smart');
       assert.deepEqual(group.proxies, spec.proxies);
       assert.equal(group.url, 'https://www.gstatic.com/generate_204');
-      assert.equal(group.interval, 600);
+      assert.equal(group.interval, mobile ? 600 : 300);
       assert.equal(group['max-failed-times'], 3);
       assert.equal(group.tolerance, spec.tolerance);
       assert.equal(group['policy-priority'], spec.priority);
@@ -244,6 +245,8 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
       assert.deepEqual(groups.get(name).proxies, sample.slice(2).map(([node]) => node));
     }
     assert.ok(groups.get(media).proxies.includes('Everything Else'));
+    assert.deepEqual(groups.get('Academic Web').proxies, ['DIRECT', jpFallback, 'Everything Else']);
+    assert.deepEqual(index(run(profile(['SG 1x']))).get('Academic Web').proxies, ['DIRECT', 'Everything Else']);
 
     const special = index(run(profile([
       '🇺🇸美国01 | 合适下载使用-0.01倍',
@@ -350,6 +353,27 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
     assert.deepEqual(fallbackGroups.get('Bybit Fallback').proxies, ['🇰🇷韩国 Download 0.1x']);
   });
 
+  if (concord) test(platform + ' 预跳过 Concord 不支持的节点，保留原始 proxies 并让空专组干净退化', () => {
+    const input = profile(['US 1x']);
+    input.proxies.unshift(
+      { name: 'JP Unsupported', type: 'ss', server: '127.0.0.1', port: 10099, cipher: 'aes-192-gcm', password: 'pw' },
+      { name: 'KR Chained', type: 'socks5', server: '127.0.0.1', port: 10098, 'dialer-proxy': 'JP Unsupported' }
+    );
+    const origProxies = structuredClone(input.proxies);
+    const out = run(input);
+    assert.deepEqual(out.proxies, origProxies);
+    const groups = index(out);
+    checkGraph(out);
+    assert.deepEqual(groups.get('Google JP').proxies, ['REJECT']);
+    assert.deepEqual(groups.get('Bybit').proxies, ['REJECT']);
+    assert.equal(groups.has(mobile ? '🇯🇵 Japan Fallback' : 'Japan Fallback'), false);
+    assert.deepEqual(groups.get('Academic Web').proxies, ['DIRECT', 'Everything Else']);
+    for (const group of out['proxy-groups']) {
+      assert.ok(!group.proxies.includes('JP Unsupported'), group.name);
+      assert.ok(!group.proxies.includes('KR Chained'), group.name);
+    }
+  });
+
   test(platform + ' 缺少内联节点或订阅节点与业务组重名时明确报错', () => {
     assert.throws(() => run({ 'proxy-providers': { p: { type: 'file' } } }), /provider/i);
     assert.throws(() => run(profile(['Google JP', 'JP 01'])), /重名/);
@@ -362,16 +386,22 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
   });
 }
 
-test('Android_Concord 与 Android (Mihomo) 共用全部分流规则、DNS 与嗅探策略且互不干扰', () => {
+test('Android_Concord 启用 Concord 0.9.7-pre.2 适配，同时保持 Android (Mihomo) 产物零改动兼容', () => {
   const mihomoCode = fs.readFileSync(path.join(__dirname, '..', 'FlClash_Override_Android.js'), 'utf8');
   const concordCode = fs.readFileSync(path.join(__dirname, '..', 'FlClash_Override_Android_Concord.js'), 'utf8');
-  assert.doesNotMatch(mihomoCode, /Global Smart|Media Smart|policy-priority|preferSmart/);
+  assert.doesNotMatch(mihomoCode, /Global Smart|Media Smart|policy-priority|preferSmart|isConcordUnsupported|steam@cn|bilivideo\.cn/);
+  assert.doesNotMatch(concordCode, /language_server|WORKGROUP|xboxlive/);
   const runMihomo = vm.runInNewContext(mihomoCode + '\nmain', Object.create(null));
   const runConcord = vm.runInNewContext(concordCode + '\nmain', Object.create(null));
   const names = sample.map(([name]) => name);
   const mihomoOut = JSON.parse(JSON.stringify(runMihomo(profile(names))));
   const concordOut = JSON.parse(JSON.stringify(runConcord(profile(names))));
-  assert.deepEqual(concordOut.rules, mihomoOut.rules);
-  assert.deepEqual(concordOut.dns, mihomoOut.dns);
+  assert.equal(mihomoOut.dns.listen, '127.0.0.1:1053');
+  assert.equal(concordOut.dns.listen, undefined);
+  assert.ok(concordOut.rules.includes('GEOSITE,steam@cn,DIRECT'));
+  assert.ok(concordOut.rules.includes('DOMAIN-SUFFIX,bilivideo.cn,DIRECT'));
+  assert.ok(!mihomoOut.rules.includes('GEOSITE,steam@cn,DIRECT'));
+  assert.deepEqual(index(concordOut).get('Academic Web').proxies, ['DIRECT', '🇯🇵 Japan Fallback', 'Everything Else']);
+  assert.deepEqual(index(mihomoOut).get('Academic Web').proxies, ['DIRECT', 'Everything Else', '日本东京 02', 'JP 01 5倍']);
   assert.deepEqual(concordOut.sniffer, mihomoOut.sniffer);
 });

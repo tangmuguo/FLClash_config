@@ -4,18 +4,18 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 | 平台 | 导入文件 | 平台特有行为 |
 | --- | --- | --- |
-| Windows | [FlClash_Override_Windows.js](./FlClash_Override_Windows.js) | [FlClash 0.9.7 Pre](https://github.com/concord-net/FlClash/releases/tag/v0.9.7-pre.1%2B1)（Concord）。通用与媒体组默认用 Smart，三个专组默认用 Fallback，CS2、完美和 5E 共用直连开关 |
+| Windows | [FlClash_Override_Windows.js](./FlClash_Override_Windows.js) | [FlClash 0.9.7-pre.2](https://github.com/concord-net/FlClash/releases/tag/v0.9.7-pre.2)（Concord）。通用与媒体组默认用 Smart（300 秒周期），三个专组默认用 Fallback，CS2、完美和 5E 共用直连开关 |
 | Android（Concord） | [FlClash_Override_Android_Concord.js](./FlClash_Override_Android_Concord.js) | [FlClash 0.9.7-pre.2](https://github.com/concord-net/FlClash/releases/tag/v0.9.7-pre.2)（Concord）。通用与媒体组默认用 Smart，三个专组默认用 Fallback，保留 Mozilla 独立分组、手机厂商连通性检测例外与移动端测速间隔 |
 | Android（Mihomo） | [FlClash_Override_Android.js](./FlClash_Override_Android.js) | [FlClash 0.9.5](https://github.com/concord-net/FlClash/releases/tag/v0.9.5)（Mihomo）。保留原有远程地址与策略结构，Mozilla 服务独立分组，保留手机厂商连通性检测例外，延长后台测速间隔 |
 
 ## 升级与使用
 
-1. 在 FlClash 的「工具 → 进阶配置 → 脚本」中导入或更新对应的 JS（支持本地导入，或点击右上角 `+` 通过下方 GitHub Raw URL 导入远程脚本，后续在脚本菜单中点击「同步」即可更新），并在订阅的「扩展」中选择「脚本」绑定。菜单名称可能因版本不同略有差异。
+1. 在 FlClash 的「工具 → 脚本」（旧版为「工具 → 进阶配置 → 脚本」）中导入或更新对应的 JS（支持本地导入，或点击右上角 `+` 通过下方 GitHub Raw URL 导入远程脚本，后续在脚本菜单中点击「同步」即可更新），并在订阅的「扩展」中选择「脚本」绑定。菜单名称可能因版本不同略有差异。
    - **Windows**：`https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Windows.js`
    - **Android（Concord）**：`https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Android_Concord.js`
    - **Android（Mihomo）**：`https://raw.githubusercontent.com/tangmuguo/FLClash_config/main/FlClash_Override_Android.js`
 2. 选择**规则模式**。客户端的全局或直连模式会绕过分流。检查额外置顶规则，取消与脚本冲突的 DNS、嗅探覆写项。开启 GeoSite、GeoIP 资源自动更新。
-3. **Windows 使用 0.9.7 Pre，Android 按客户端版本分别使用 0.9.7-pre.2（Concord）或 0.9.5（Mihomo）**，分别同步对应脚本并重新应用配置。FlClash 可能记住同名组的旧选择，按下表核对各组默认项（尤其是 Concord 版使用 Smart 的通用与媒体组，以及使用 Fallback 的三个专组）。要让 Smart 自动选路，请清除 Smart 组内手动固定的节点。
+3. **Windows 与 Android（Concord）使用 0.9.7-pre.2，Android（Mihomo）使用 0.9.5**，分别同步对应脚本并重新应用配置。FlClash 可能记住同名组的旧选择，按下表核对各组默认项（尤其是 Concord 版使用 Smart 的通用与媒体组，以及使用 Fallback 的三个专组）。要让 Smart 自动选路，请清除 Smart 组内手动固定的节点。
 4. 检查连接日志中的匹配规则和最终节点。节点地区根据名称推断，无法验证真实出口、服务可用地区或固定 IP。请核对实际出口及服务使用条件。
 
 **订阅要求**　必须提供内联 `proxies`。混合订阅只用内联节点生成策略组，保留原有 Provider 配置。纯 `proxy-providers`、空列表、无可用节点和重复名称会明确报错。应用失败时，检查客户端当前实际运行的配置。
@@ -24,8 +24,8 @@ Windows 和 Android 共用一份分流逻辑，各自生成能直接导入 FlCla
 
 - **Windows**　需要接管非系统代理流量时开启 TUN。Concord 使用内置网络栈，忽略 `tun.stack`。需要进程兜底时将「查找进程」设为 strict 或 always。TUN、MTU、IPv6 和进程查找由客户端控制。
 - **Android**　开启 VPN 和 DNS 劫持；Mihomo 版栈模式可选 mixed，0.9.7-pre.2（Concord）使用内置网络栈，忽略 `tun.stack`。进程查找可关闭。关闭「允许应用绕过 VPN」。被访问控制排除的应用不会经过任何脚本规则，包括内置浏览器打开的链接。需要执行专组限制的应用应由 VPN 接管。
-- **两端**　关闭「追加系统DNS」，取消冲突的 DNS 覆写。[Windows Pre](https://github.com/concord-net/FlClash/blob/v0.9.7-pre.1%2B1/lib/common/task.dart#L428-L457) 和 [Android 0.9.5](https://github.com/concord-net/FlClash/blob/v0.9.5/lib/common/task.dart#L344-L375) 都可能在脚本执行后加入系统 DNS。脚本不改变系统路由，应用自带的加密 DNS、未被接管的流量仍需单独检查。
-- **Steam 与下载**　Steam 客户端的登录、在线连接、商店、社区和下载仍按原规则分流，下载可能消耗代理流量。其他游戏和 Android 继续使用通用规则。
+- **两端**　关闭「追加系统DNS」，取消冲突的 DNS 覆写。[Concord 0.9.7-pre.2](https://github.com/concord-net/FlClash/blob/v0.9.7-pre.2/lib/common/recipe.dart#L440-L441) 和 [Android 0.9.5](https://github.com/concord-net/FlClash/blob/v0.9.5/lib/common/task.dart#L344-L375) 都可能在脚本执行后追加系统 DNS。脚本不改变系统路由，应用自带的加密 DNS、未被接管的流量仍需单独检查。
+- **Steam 与下载**　Concord 版将 `GEOSITE,steam@cn` 国内下载 CDN 归入直连，Steam 客户端的登录、在线连接、商店、社区与海外下载源仍按原规则分流；Android（Mihomo）与其他游戏保持原有通用规则。
 
 ### Windows 上用完美或 5E 玩 CS2
 
@@ -88,15 +88,15 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 | ChatGPT | ChatGPT Fallback | ChatGPT Fallback | ChatGPT Fallback | 地区明确且排除香港、澳门、俄罗斯，同档日本优先 |
 | Bybit | Bybit Fallback | Bybit Fallback | Bybit Fallback | 韩国、台湾、马来西亚、越南、泰国、菲律宾、印尼、澳大利亚、新西兰、阿联酋、巴西、阿根廷、墨西哥、土耳其、瑞士 |
 | Media (Except YouTube) | Media Smart | Media Smart | Media Fallback 或 Low-Cost Auto | Netflix、X、Telegram、Instagram、Discord、Reddit 等，倍率限制见下文 |
-| Academic Web | DIRECT | DIRECT | DIRECT | 外文学术期刊可手选 Everything Else 或日本节点。中文期刊和校园网直连 |
+| Academic Web | DIRECT | DIRECT | DIRECT | 外文学术期刊默认直连；Concord 版可手选 Japan Fallback（无日本节点时省略）或 Everything Else，Mihomo 版保留 Everything Else 与前 5 个日本节点。中文期刊和校园网直连 |
 | CS2 | DIRECT | 无 | 无 | CS2、完美和 5E 共用，可选 PASS 恢复原分流 |
 | Firefox | 无 | DIRECT | DIRECT | 仅 Mozilla 生态域名，包括账号同步和插件商店。浏览器访问其他网站按目标网站归组 |
 
-[Concord Smart](https://github.com/concord-net/concord/blob/main/docs/usage.md#smart-groups) 综合测速延迟和实际连接表现选择节点，在两端的 Concord 版仅用于通用组与媒体组。TCP 会按注册主域记住选择 1 小时，保留 QUIC 原生放行，并通过增大容差、延长探测/惩罚衰减周期（600 秒）、前置排序候选列表及 `policy-priority` 分层权重减少频繁切节点：同档内轻微偏好港、台、日、新（`1.15`），Media Smart 额外温和偏向非下载低倍率节点（`1.5` / `1.35`），下载专用节点在两组内均大幅降权兜底（`0.15` / `0.12`），Global Smart 中的高倍率节点同样大幅降权（`0.08` / `0.05`）仅作常规节点异常时的兜底。需要严格固定单一出口时，在业务组里直接选择一个节点。
+[Concord Smart](https://github.com/concord-net/concord/blob/main/docs/usage.md#smart-groups) 综合测速延迟和实际连接表现选择节点，在两端的 Concord 版仅用于通用组与媒体组。TCP 会按注册主域记住选择 1 小时，保留 QUIC 原生放行，并通过容差控制、按端区分探测与间歇性慢节点/失败惩罚衰减周期（Windows 300 秒、Android Concord 600 秒）、前置排序候选列表及 `policy-priority` 分层权重兼顾防抖与卡顿规避：同档内轻微偏好港、台、日、新（`1.15`），Media Smart 额外温和偏向非下载低倍率节点（`1.5` / `1.35`），下载专用节点在两组内均大幅降权兜底（`0.15` / `0.12`），Global Smart 中的高倍率节点同样大幅降权（`0.08` / `0.05`）仅作常规节点异常时的兜底。需要严格固定单一出口时，在业务组里直接选择一个节点。
 
 ### 节点筛选
 
-- 每个节点只识别一次。名称中的同一地区可以重复出现，如 `🇯🇵 JP 东京`。未知地区和多地区名称如 `日本→香港` 只进入通用池。香港节点仍可参与通用和符合价格要求的媒体选路。
+- 每个节点只识别一次。名称中的同一地区可以重复出现，如 `🇯🇵 JP 东京`。未知地区和多地区名称如 `日本→香港` 只进入通用池。香港节点仍可参与通用和符合价格要求的媒体选路。Concord 版在组建策略组前会预跳过内核明确不支持的节点协议、传输（如 `kcp` / `mkcp`）、插件、加密及级联 `dialer-proxy`（保留原始 `proxies` 以便客户端仅提示被隔离的节点本身，避免刷出各策略组的连带丢弃警告；某专组地区仅含不支持节点时干净退化为 `REJECT`），并覆盖 `TAILSCALE` 与 `REJECT-*` 变体等新增内核保留名。
 - 未标倍率按 1 倍处理。低于 1 倍是低倍率，2 倍及以上是高倍率。支持 `0.2x`、`x5`、`*8`、`×8` 和 `5倍` 等标记。多个数字倍率冲突时采用较高值。价格档内保留订阅顺序。名称格式变化时可在 [src/nodes.js](./src/nodes.js) 调整别名和倍率识别。
 - **通用组** 仍可手选 Lowest Ping Auto 或 Global Fallback。这两组有低于 2 倍的节点时只用这一档，否则才放宽至全部有效节点。
 - **Google、ChatGPT、Bybit** 只提供符合地区条件的自动组、节点和 REJECT，无合格节点时只提供 REJECT。三个专组旗下的自动选路组（含 Fallback 与日本测速组）会优先排除名称标有「下载 / Download」的下载专用节点（仅在无其他合格节点时兜底放行），组内手选列表及通用、媒体组仍保留下载节点。双端均默认使用对应的 Fallback 组按价格档顺序回退（ChatGPT Fallback 同档日本优先），Bybit 已移除 Korea Fallback，仍可手选韩国节点。
@@ -108,7 +108,7 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 
 | 类型 | Windows | Android（Concord） | Android（Mihomo） |
 | --- | --- | --- | --- |
-| smart | 600 秒，连续失败 3 次临时摘除；Global Smart 容差 150 毫秒，Media Smart 容差 200 毫秒 | 同 Windows（600 秒） | 无 |
+| smart | 300 秒，连续失败 3 次临时摘除；Global Smart 容差 150 毫秒，Media Smart 容差 200 毫秒 | 600 秒（其余同 Windows） | 无 |
 | fallback | 300 秒 | 600 秒 | 600 秒 |
 | url-test | 600 秒 | 1,200 秒 | 1,200 秒 |
 
@@ -117,13 +117,13 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 ## 路由与 DNS
 
 - 先处理 Windows 的 IDM 阻断、订阅更新、内网、回环和校园网。订阅域名直连仅覆盖已列出的地址，换服务商时可在 [src/rules.js](./src/rules.js) 补充。
-- Windows 的 CS2 进程规则紧接内网和校园网规则，先于业务域名和通用分流。其他进程仍以已知业务域名优先。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体。Gemini 与 AI Studio 覆盖 `.google.dev`、`.google` 等跨后缀域名，ChatGPT 覆盖 `chat.com` 及核心验证与功能灰度域名以防落入香港等非支持地区。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 与 Antigravity 访问 GitHub 走 Everything Else，访问知网直连，未分类的 ChatGPT、Codex、Antigravity 请求才由进程规则接管。
+- Windows 的 CS2 进程规则紧接内网和校园网规则，先于业务域名和通用分流。其他进程仍以已知业务域名优先。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体；Concord 版额外将 `GEOSITE,steam@cn` 与 `bilivideo.cn` 提前归入国内直连。Gemini 与 AI Studio 覆盖 `.google.dev`、`.google` 等跨后缀域名，ChatGPT 覆盖 `chat.com` 及核心验证与功能灰度域名以防落入香港等非支持地区。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 与 Antigravity 访问 GitHub 走 Everything Else，访问知网直连，未分类的 ChatGPT、Codex、Antigravity（含 `Antigravity.exe` 及安装目录 `resources\bin\` 下的 `language_server.exe`、`agy-desktop-rtc.exe`、`agy-desktop-helper.exe`）请求才由进程规则接管。
 - 专组命中后若所选节点不支持 UDP，同条件的阻断规则会拦住该请求，TCP 仍可使用。部分语音或 QUIC 连接可能不可用。
 - Telegram 与 Google 的 IP 兜底依赖支持这两个分类的 GeoIP 库，保留 `no-resolve`。[Concord 只读 MMDB](https://github.com/concord-net/concord/blob/main/docs/compatibility.md)，Windows 与 Android（Concord）应更新 `GEOIP.metadb`，单独更新 `GeoIP.dat` 无效。末尾的 `GEOIP,CN,DIRECT` 允许为未知域名触发本地解析，方便长尾国内网站直连，其余请求走通用组。
 
 ### DNS 分流
 
-两端保留 Fake-IP。脚本设置的监听地址为 `127.0.0.1:1053`，实际监听以客户端为准。应用拿到 Fake-IP 时，内核可能直接把域名交给代理节点。下表适用于内核需要查询真实记录的情况。
+两端保留 Fake-IP（Concord 版额外豁免 4–5 级 STUN 通配与 `*.mcdn.bilivideo.cn`，Windows 另豁免 `WORKGROUP` 及 Xbox / PlayStation NAT 探测域名）。Concord 版由客户端与 TUN 的 `dns-hijack` 直接接管 DNS，脚本不设置 `dns.listen`（避免 0.9.7-pre.2 远程订阅 `inbounds: false` 沙箱剥离入站或本地配置多余占用端口）；Android（Mihomo）保留 `127.0.0.1:1053`。应用拿到 Fake-IP 时，内核可能直接把域名交给代理节点。下表适用于内核需要查询真实记录的情况。
 
 | 查询对象 | DNS 和出口 |
 | --- | --- |
@@ -155,7 +155,7 @@ node --test
 
 `--check` 仅检查三个产物与源码是否一致。测试使用模拟订阅，覆盖地区冲突、倍率边界、缺失地区、嵌套组、规则优先级、UDP、DNS 和平台差异。无需读取真实订阅。
 
-Windows 还可用本机 FlClash 0.9.7 Pre 的 Concord 内核一并检查 Windows 与 Android（Concord）模拟配置。将路径换成实际安装位置。检查使用 `-t`，不会启动代理或切换当前配置，出现警告即失败。
+Windows 还可用本机 FlClash 0.9.7-pre.2 的 Concord 内核一并检查 Windows 与 Android（Concord）配置。检查通过 `compose` 配方（模拟远程订阅 `inbounds: false, system: false` 并在内核自带 QuickJS 中运行脚本，Android 额外启用 `--android`）调用 `-t`，不会启动代理或切换当前配置，常规用例出现任何警告、隔离用例出现连带策略组警告即失败。
 
 ```powershell
 node scripts/check-concord.js 'E:\FlClash\FlClashCore.exe'
@@ -169,7 +169,7 @@ node scripts/check-concord.js 'E:\FlClash\FlClashCore.exe'
 | [src/network.js](./src/network.js) | DNS、Fake-IP、嗅探 |
 | [src/main.js](./src/main.js) | FlClash 入口与名称冲突检查 |
 | [build.js](./build.js) | 合并源码、筛选平台与内核代码块、检查脚本语法 |
-| [scripts/check-concord.js](./scripts/check-concord.js) | 用本机 Concord 检查 Windows 与 Android（Concord）脚本生成的模拟配置 |
+| [scripts/check-concord.js](./scripts/check-concord.js) | 用本机 0.9.7-pre.2 Concord 原生 `compose`（QuickJS + `--android`）检查 Windows 与 Android（Concord）脚本 |
 | [scripts/check-cs2.js](./scripts/check-cs2.js) | 只读核对完美、5E 的 CS2 对局、Steam 和可选的 FlClash 网络事件 |
 
 提交时一并保留源码与三个生成文件。不要把真实订阅、节点凭据或客户端数据库放入仓库。

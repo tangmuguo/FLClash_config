@@ -56,6 +56,21 @@ function buildNetwork(isAndroid, rules) {
     "+.music.163.com",
     "+.126.net"
   ]);
+  // @concord
+  fakeIpFilter = fakeIpFilter.concat([
+    "+.stun.*.*.*.*",
+    "+.stun.*.*.*.*.*",
+    "*.mcdn.bilivideo.cn"
+  ]);
+  // @windows
+  fakeIpFilter = fakeIpFilter.concat([
+    "+.stun.playstation.net",
+    "xbox.*.*.microsoft.com",
+    "*.*.xboxlive.com",
+    "WORKGROUP"
+  ]);
+  // @endwindows
+  // @endconcord
 
   if (isAndroid) {
     fakeIpFilter.push("+.use-application-dns.net");
@@ -82,7 +97,9 @@ function buildNetwork(isAndroid, rules) {
 
   var dns = {
     enable: true,
+    // @mihomo
     listen: "127.0.0.1:1053",
+    // @endmihomo
     "prefer-h3": false,
     ipv6: false,
     "use-hosts": false,

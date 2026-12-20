@@ -82,4 +82,28 @@ test('输入异常明确报错，不能静默沿用原规则', () => {
   assert.throws(() => classify({ proxies: [{name:'JP'}, {name:'JP'}] }), /重复/);
   assert.throws(() => parse(' '), /有效名称/);
   assert.throws(() => parse('DIRECT'), /保留名称/);
+  assert.throws(() => parse('TAILSCALE'), /保留名称/);
+  assert.throws(() => parse('REJECT-TINYGIF'), /保留名称/);
+});
+
+test('Concord 预跳过不支持的节点协议、传输、插件、加密与级联前置代理，保留合法旧版 VMess', () => {
+  const config = {
+    proxies: [
+      { name: 'JP Tailscale', type: 'tailscale' },
+      { name: 'JP Sudoku', type: 'sudoku' },
+      { name: 'US KCP', type: 'vmess', network: 'mkcp' },
+      { name: 'KR Restls Plugin', type: 'ss', cipher: 'aes-128-gcm', plugin: 'restls' },
+      { name: 'SG Bad Cipher', type: 'ss', cipher: 'aes-192-gcm' },
+      { name: 'TW Restls Opts', type: 'vless', 'restls-opts': { 'version-hint': 'tls13' } },
+      { name: 'HK TLSMirror', type: 'vmess', 'tlsmirror-opts': { 'primary-key': 'k' } },
+      { name: 'DE FakeTCP', type: 'hysteria', protocol: 'faketcp' },
+      { name: 'FR Snell Restls', type: 'snell', 'obfs-opts': { mode: 'restls' } },
+      { name: 'JP Chained', type: 'socks5', 'dialer-proxy': 'US KCP' },
+      { name: 'JP Chained 2', type: 'socks5', 'dialer-proxy': 'JP Chained' },
+      { name: 'JP Valid VMess', type: 'vmess', alterId: 2, 'restls-opts': {} },
+      { name: 'US Valid Trojan', type: 'trojan', 'ss-opts': { enabled: false, method: 'aes-192-gcm' } },
+    ],
+  };
+  assert.deepEqual(Array.from(classify(config), x => x.name), ['JP Valid VMess', 'US Valid Trojan']);
+  assert.throws(() => classify({ proxies: [{ name: 'Only Unsupported', type: 'tailscale' }] }), /没有可用节点/);
 });
