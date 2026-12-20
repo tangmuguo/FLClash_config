@@ -62,8 +62,9 @@ function checkGraph(config) {
   return leaves;
 }
 
-for (const platform of ['Windows', 'Android']) {
-  const mobile = platform === 'Android';
+for (const platform of ['Windows', 'Android', 'Android_Concord']) {
+  const mobile = platform !== 'Windows';
+  const concord = platform !== 'Android';
   const file = path.join(__dirname, '..', 'FlClash_Override_' + platform + '.js');
   const code = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   const main = vm.runInNewContext(code + '\nmain', Object.create(null));
@@ -106,13 +107,21 @@ for (const platform of ['Windows', 'Android']) {
     assert.equal(index(out).has('原组'), false);
     for (const group of out['proxy-groups']) {
       assert.doesNotMatch(group.name, /HK|Google JP or HK/);
+      if (mobile) {
+        assert.equal(group.icon !== undefined, group.name === 'ChatGPT', group.name);
+      } else {
+        assert.ok(group.icon, group.name);
+      }
       if (group.type === 'select') continue;
       assert.equal(group['expected-status'], '204');
       assert.equal(group.timeout, 3000);
       assert.equal(group.lazy, true);
-      assert.equal(group.interval, (group.type === 'fallback' ? 300 : 600) * (mobile ? 2 : 1));
+      const expectedInterval = group.type === 'smart'
+        ? 600
+        : (group.type === 'fallback' ? 300 : 600) * (mobile ? 2 : 1);
+      assert.equal(group.interval, expectedInterval, group.name);
       if (group.type === 'smart') assert.equal(group['max-failed-times'], 3);
-      if (mobile) assert.notEqual(group.type, 'smart');
+      if (!concord) assert.notEqual(group.type, 'smart');
     }
   });
 
@@ -158,14 +167,14 @@ for (const platform of ['Windows', 'Android']) {
   test(platform + ' 媒体回退组先测速低倍率，普通节点兜底，不含高倍率', () => {
     const config = run(profile(['JP 3x', 'SG 1x', '香港 0.5x', '韩国 0.2x', '美国 1.5x', '未知 0.1x']));
     const groups = index(config);
-    const first = groups.get(media).proxies[mobile ? 0 : 1];
+    const first = groups.get(media).proxies[concord ? 1 : 0];
     const backup = groups.get(first);
     assert.equal(backup.type, 'fallback');
     const low = groups.get(backup.proxies[0]);
     assert.equal(low.type, 'url-test');
     assert.deepEqual(low.proxies, ['香港 0.5x', '韩国 0.2x']);
     assert.deepEqual(backup.proxies.slice(1), ['SG 1x', '美国 1.5x']);
-    assert.equal(index(run(profile(['JP 2x']))).get(media).proxies[mobile ? 0 : 1], 'REJECT');
+    assert.equal(index(run(profile(['JP 2x']))).get(media).proxies[concord ? 1 : 0], 'REJECT');
   });
 
   test(platform + ' Bybit 支持 15 个地区，移除韩国回退且无空引用', () => {
@@ -192,8 +201,10 @@ for (const platform of ['Windows', 'Android']) {
     }
   });
 
-  if (!mobile) test('Windows Smart 仅用于通用与媒体组，分档前置排序并设置容差与权重', () => {
+  if (concord) test(platform + ' Smart 仅用于通用与媒体组，分档前置排序并设置容差与权重', () => {
     const groups = index(run(profile(sample.map(([name]) => name))));
+    const jpFallback = mobile ? '🇯🇵 Japan Fallback' : 'Japan Fallback';
+    const fastest = mobile ? '⚡ Lowest Ping Auto' : 'Lowest Ping Auto';
     const expected = {
       'Global Smart': {
         proxies: [
@@ -225,11 +236,11 @@ for (const platform of ['Windows', 'Android']) {
       assert.equal(groups.has(removed), false, removed);
     }
     for (const [name, first] of Object.entries({
-      'Everything Else': 'Global Smart', 'Google JP': 'Japan Fallback',
+      'Everything Else': 'Global Smart', 'Google JP': jpFallback,
       ChatGPT: 'ChatGPT Fallback', Bybit: 'Bybit Fallback', [media]: 'Media Smart',
     })) assert.equal(groups.get(name).proxies[0], first);
-    assert.deepEqual(groups.get('Everything Else').proxies.slice(1, 3), ['Lowest Ping Auto', 'Global Fallback']);
-    for (const name of ['Lowest Ping Auto', 'Global Fallback']) {
+    assert.deepEqual(groups.get('Everything Else').proxies.slice(1, 3), [fastest, 'Global Fallback']);
+    for (const name of [fastest, 'Global Fallback']) {
       assert.deepEqual(groups.get(name).proxies, sample.slice(2).map(([node]) => node));
     }
     assert.ok(groups.get(media).proxies.includes('Everything Else'));
@@ -267,7 +278,8 @@ for (const platform of ['Windows', 'Android']) {
     assert.equal(index(run(profile(['SG 0.2x']))).get('Global Smart')['policy-priority'], undefined);
   });
 
-  if (!mobile) test('Windows Smart 媒体价格边界与专组空池', () => {
+  if (concord) test(platform + ' Smart 媒体价格边界与专组空池', () => {
+    const jpFallback = mobile ? '🇯🇵 Japan Fallback' : 'Japan Fallback';
     const cases = [
       [['JP 2x', 'SG 3x', '未知 0.1x'], ['JP 2x', 'SG 3x']],
       [['JP 2x', 'SG 1.99x', '香港 0.2x'], ['香港 0.2x', 'SG 1.99x']],
@@ -286,7 +298,7 @@ for (const platform of ['Windows', 'Android']) {
       }
     }
     const unknown = index(run(profile(['未知 1x'])));
-    for (const [name, fallback] of [['Google JP', 'Japan Fallback'], ['ChatGPT', 'ChatGPT Fallback'], ['Bybit', 'Bybit Fallback']]) {
+    for (const [name, fallback] of [['Google JP', jpFallback], ['ChatGPT', 'ChatGPT Fallback'], ['Bybit', 'Bybit Fallback']]) {
       assert.equal(unknown.has(fallback), false);
       assert.deepEqual(unknown.get(name).proxies, ['REJECT']);
     }
@@ -325,7 +337,7 @@ for (const platform of ['Windows', 'Android']) {
     assert.ok(groups.get(bybit).proxies.includes('🇰🇷韩国 Download 0.1x'));
     assert.ok(groups.get(cheap).proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
     assert.deepEqual(groups.get('Bybit Fallback').proxies, ['🇹🇼台湾 1x']);
-    if (!mobile) {
+    if (concord) {
       assert.ok(groups.get('Global Smart').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
       assert.ok(groups.get('Media Smart').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
     }
@@ -342,8 +354,24 @@ for (const platform of ['Windows', 'Android']) {
     assert.throws(() => run({ 'proxy-providers': { p: { type: 'file' } } }), /provider/i);
     assert.throws(() => run(profile(['Google JP', 'JP 01'])), /重名/);
     assert.throws(() => run(profile(['ChatGPT', 'KR 01'])), /重名/);
-    if (!mobile) for (const name of ['Global Smart', 'Media Smart', 'CS2']) {
+    if (concord) for (const name of ['Global Smart', 'Media Smart']) {
       assert.throws(() => run(profile([name, 'JP 01', 'KR 01'])), /重名/, name);
     }
+    if (!mobile) assert.throws(() => run(profile(['CS2', 'JP 01', 'KR 01'])), /重名/, 'CS2');
+    if (mobile) assert.throws(() => run(profile(['Firefox', 'JP 01', 'KR 01'])), /重名/, 'Firefox');
   });
 }
+
+test('Android_Concord 与 Android (Mihomo) 共用全部分流规则、DNS 与嗅探策略且互不干扰', () => {
+  const mihomoCode = fs.readFileSync(path.join(__dirname, '..', 'FlClash_Override_Android.js'), 'utf8');
+  const concordCode = fs.readFileSync(path.join(__dirname, '..', 'FlClash_Override_Android_Concord.js'), 'utf8');
+  assert.doesNotMatch(mihomoCode, /Global Smart|Media Smart|policy-priority|preferSmart/);
+  const runMihomo = vm.runInNewContext(mihomoCode + '\nmain', Object.create(null));
+  const runConcord = vm.runInNewContext(concordCode + '\nmain', Object.create(null));
+  const names = sample.map(([name]) => name);
+  const mihomoOut = JSON.parse(JSON.stringify(runMihomo(profile(names))));
+  const concordOut = JSON.parse(JSON.stringify(runConcord(profile(names))));
+  assert.deepEqual(concordOut.rules, mihomoOut.rules);
+  assert.deepEqual(concordOut.dns, mihomoOut.dns);
+  assert.deepEqual(concordOut.sniffer, mihomoOut.sniffer);
+});

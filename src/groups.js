@@ -105,6 +105,11 @@ function buildGroups(nodes, isAndroid) {
   probe(cheap, low, emoji + "Coin/3D/coin_3d.png", 80);
   // @windows
 
+  // PASS 让新连接从下一条规则继续匹配，保留原来的国内外分流。
+  select("CS2", ["DIRECT", "PASS"], qure + "Game.png");
+  // @endwindows
+  // @concord
+
   // Concord 的 Smart 按连接表现选路，仅用于通用组与媒体组；三个专组统一使用顺序回退保证出口稳定。
   var smart = [];
   var apac = ["HK", "TW", "JP", "SG"];
@@ -160,39 +165,36 @@ function buildGroups(nodes, isAndroid) {
     smart.push(entry);
   }
 
-  if (!isAndroid) {
-    // PASS 让新连接从下一条规则继续匹配，保留原来的国内外分流。
-    select("CS2", ["DIRECT", "PASS"], qure + "Game.png");
-
-    var hasStandardRegular = nodes.some(function (node) { return !node.high && !node.download; });
-    var hasStandard = nodes.some(standard);
-    var hasGlobalRegular = nodes.some(function (node) { return !node.download; });
-    preferSmart(general, "Global Smart", nodes, 150, function (node) {
-      if (hasStandardRegular) {
-        if (node.high) return node.download ? 0.05 : 0.08;
-        if (node.download) return 0.15;
-        return isApac(node) ? 1.15 : 1;
-      }
-      if (hasStandard) {
-        if (node.high) return node.download ? 0.35 : 0.5;
-        return isApac(node) ? 1.15 : 1;
-      }
-      if (hasGlobalRegular && node.download) return 0.15;
+  var hasStandardRegular = nodes.some(function (node) { return !node.high && !node.download; });
+  var hasStandard = nodes.some(standard);
+  var hasGlobalRegular = nodes.some(function (node) { return !node.download; });
+  preferSmart(general, "Global Smart", nodes, 150, function (node) {
+    if (hasStandardRegular) {
+      if (node.high) return node.download ? 0.05 : 0.08;
+      if (node.download) return 0.15;
       return isApac(node) ? 1.15 : 1;
-    });
-    // 只在生成配置时放宽倍率。低价节点临时离线不会让高价节点进入媒体池。
-    var mediaPool = affordable.length ? affordable : nodes.filter(function (node) {
-      return node.region && node.high;
-    });
-    var hasMediaRegular = mediaPool.some(function (node) { return !node.download; });
-    var hasMediaNormal = mediaPool.some(function (node) { return !node.low && !node.download; });
-    preferSmart(media, "Media Smart", mediaPool, 200, function (node) {
-      if (hasMediaRegular && node.download) return 0.12;
-      if (hasMediaNormal && node.low) return isApac(node) ? 1.5 : 1.35;
+    }
+    if (hasStandard) {
+      if (node.high) return node.download ? 0.35 : 0.5;
       return isApac(node) ? 1.15 : 1;
-    });
-    return ui.concat(smart, fallbacks, tests);
-  }
-  // @endwindows
+    }
+    if (hasGlobalRegular && node.download) return 0.15;
+    return isApac(node) ? 1.15 : 1;
+  });
+  // 只在生成配置时放宽倍率。低价节点临时离线不会让高价节点进入媒体池。
+  var mediaPool = affordable.length ? affordable : nodes.filter(function (node) {
+    return node.region && node.high;
+  });
+  var hasMediaRegular = mediaPool.some(function (node) { return !node.download; });
+  var hasMediaNormal = mediaPool.some(function (node) { return !node.low && !node.download; });
+  preferSmart(media, "Media Smart", mediaPool, 200, function (node) {
+    if (hasMediaRegular && node.download) return 0.12;
+    if (hasMediaNormal && node.low) return isApac(node) ? 1.5 : 1.35;
+    return isApac(node) ? 1.15 : 1;
+  });
+  return ui.concat(smart, fallbacks, tests);
+  // @endconcord
+  // @mihomo
   return ui.concat(fallbacks, tests);
+  // @endmihomo
 }

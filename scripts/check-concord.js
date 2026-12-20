@@ -1,4 +1,4 @@
-// 用 FlClash 0.9.7 Pre 自带的 Concord 检查 Windows 生成结果，不启动代理服务或读取真实订阅。
+// 用 FlClash 0.9.7 Pre 自带的 Concord 检查 Windows 与 Android Concord 生成结果，不启动代理服务或读取真实订阅。
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -8,8 +8,13 @@ const vm = require('node:vm');
 
 if (!process.argv[2]) throw new Error('请传入 FlClashCore.exe 的路径');
 const core = path.resolve(process.argv[2]);
-const file = path.join(__dirname, '..', 'FlClash_Override_Windows.js');
-const main = vm.runInNewContext(fs.readFileSync(file, 'utf8') + '\nmain', Object.create(null));
+const targets = [
+  ['Windows', 'FlClash_Override_Windows.js'],
+  ['Android_Concord', 'FlClash_Override_Android_Concord.js'],
+].map(([target, name]) => ({
+  target,
+  main: vm.runInNewContext(fs.readFileSync(path.join(__dirname, '..', name), 'utf8') + '\nmain', Object.create(null)),
+}));
 const cases = {
   '混合地区和倍率': ['JP 5x', '美国 1x', 'KR 3x', '香港 0.2x', '日本 1x'],
   '只有高倍率': ['JP 2x', '韩国 5倍'],
@@ -24,14 +29,16 @@ const cases = {
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flclash-concord-'));
 const profile = path.join(dir, 'profile.json');
 try {
-  for (const [label, names] of Object.entries(cases)) {
-    const proxies = names.map((name, i) => ({ name, type: 'socks5', server: '127.0.0.1', port: 10000 + i }));
-    fs.writeFileSync(profile, JSON.stringify(main({ mode: 'rule', proxies })));
-    const output = execFileSync(core, ['-t', '-c', profile], {
-      encoding: 'utf8', windowsHide: true, cwd: dir, timeout: 15000,
-    });
-    assert.deepEqual(JSON.parse(output).warnings, [], label + ' ' + output);
-    console.log(label + ' 通过，零警告');
+  for (const { target, main } of targets) {
+    for (const [label, names] of Object.entries(cases)) {
+      const proxies = names.map((name, i) => ({ name, type: 'socks5', server: '127.0.0.1', port: 10000 + i }));
+      fs.writeFileSync(profile, JSON.stringify(main({ mode: 'rule', proxies })));
+      const output = execFileSync(core, ['-t', '-c', profile], {
+        encoding: 'utf8', windowsHide: true, cwd: dir, timeout: 15000,
+      });
+      assert.deepEqual(JSON.parse(output).warnings, [], target + ' · ' + label + ' ' + output);
+      console.log(target + ' · ' + label + ' 通过，零警告');
+    }
   }
 } finally {
   fs.rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
