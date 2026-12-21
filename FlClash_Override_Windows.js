@@ -1,4 +1,4 @@
-// FlClash 分流覆写 · Windows
+// FlClash 0.9.7 分流覆写 · Windows
 // 由 node build.js 生成。请编辑 src/ 中的源码并重新构建。
 var isAndroid = false;
 
@@ -317,7 +317,7 @@ function buildGroups(nodes, isAndroid) {
   // PASS 让新连接从下一条规则继续匹配，保留原来的国内外分流。
   select("CS2", ["DIRECT", "PASS"], qure + "Game.png");
 
-  // Concord 的 Smart 按连接表现选路，仅用于通用组与媒体组；三个专组统一使用顺序回退保证出口稳定。
+  // 仅通用与媒体组使用 Smart。三个专组继续按顺序回退。
   var smart = [];
   var apac = ["HK", "TW", "JP", "SG"];
   function isApac(node) { return apac.indexOf(node.region) !== -1; }
@@ -402,7 +402,7 @@ function buildGroups(nodes, isAndroid) {
   return ui.concat(smart, fallbacks, tests);
 }
 
-// 两版内核的 DNS 都能匹配完整域名、后缀和 GeoSite。保留规则顺序，避免通用分类抢先命中。
+// DNS 按原规则顺序匹配完整域名、后缀和 GeoSite，避免通用分类抢先命中。
 function addDnsPolicies(policy, rules, domestic) {
   var overseas = ["Google JP", "ChatGPT", "Bybit", "Media (Except YouTube)", "Everything Else"];
   rules.forEach(function (rule) {
@@ -458,9 +458,7 @@ function buildNetwork(isAndroid, rules) {
     "ntp.*.com",
     "+.pool.ntp.org",
     "+.music.163.com",
-    "+.126.net"
-  ]);
-  fakeIpFilter = fakeIpFilter.concat([
+    "+.126.net",
     "+.stun.*.*.*.*",
     "+.stun.*.*.*.*.*",
     "*.mcdn.bilivideo.cn"
@@ -495,6 +493,7 @@ function buildNetwork(isAndroid, rules) {
   localChecks.forEach(function (key) { nameserverPolicy[key] = domestic.slice(); });
   addDnsPolicies(nameserverPolicy, rules, domestic);
 
+  // 0.9.7 的远程订阅限制会保留 dns.listen。重建 DNS，避免继承订阅的监听端口。
   var dns = {
     enable: true,
     "prefer-h3": false,
@@ -788,9 +787,7 @@ function buildRules(isAndroid) {
     "DOMAIN-SUFFIX,doh.pub",
     "DOMAIN-SUFFIX,alidns.com",
     "GEOSITE,bilibili",
-    "GEOSITE,microsoft@cn"
-  ]);
-  addDirectConditions([
+    "GEOSITE,microsoft@cn",
     "DOMAIN-SUFFIX,bilivideo.cn",
     "GEOSITE,steam@cn"
   ]);
@@ -920,7 +917,7 @@ function main(config) {
   var rules = buildRules(isAndroid);
   var network = buildNetwork(isAndroid, rules);
 
-  // Mihomo 的节点与策略组共享名称空间，提前给出可定位的错误。
+  // 节点与策略组共享名称空间，提前给出可定位的错误。
   var groupNames = Object.create(null);
   groups.forEach(function (group) { groupNames[group.name] = true; });
   config.proxies.forEach(function (proxy) {

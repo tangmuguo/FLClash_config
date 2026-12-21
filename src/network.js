@@ -1,4 +1,4 @@
-// 两版内核的 DNS 都能匹配完整域名、后缀和 GeoSite。保留规则顺序，避免通用分类抢先命中。
+// DNS 按原规则顺序匹配完整域名、后缀和 GeoSite，避免通用分类抢先命中。
 function addDnsPolicies(policy, rules, domestic) {
   var overseas = ["Google JP", "ChatGPT", "Bybit", "Media (Except YouTube)", "Everything Else"];
   rules.forEach(function (rule) {
@@ -54,10 +54,7 @@ function buildNetwork(isAndroid, rules) {
     "ntp.*.com",
     "+.pool.ntp.org",
     "+.music.163.com",
-    "+.126.net"
-  ]);
-  // @concord
-  fakeIpFilter = fakeIpFilter.concat([
+    "+.126.net",
     "+.stun.*.*.*.*",
     "+.stun.*.*.*.*.*",
     "*.mcdn.bilivideo.cn"
@@ -70,7 +67,6 @@ function buildNetwork(isAndroid, rules) {
     "WORKGROUP"
   ]);
   // @endwindows
-  // @endconcord
 
   if (isAndroid) {
     fakeIpFilter.push("+.use-application-dns.net");
@@ -95,11 +91,9 @@ function buildNetwork(isAndroid, rules) {
   localChecks.forEach(function (key) { nameserverPolicy[key] = domestic.slice(); });
   addDnsPolicies(nameserverPolicy, rules, domestic);
 
+  // 0.9.7 的远程订阅限制会保留 dns.listen。重建 DNS，避免继承订阅的监听端口。
   var dns = {
     enable: true,
-    // @mihomo
-    listen: "127.0.0.1:1053",
-    // @endmihomo
     "prefer-h3": false,
     ipv6: false,
     "use-hosts": false,

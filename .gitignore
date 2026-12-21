@@ -8,7 +8,6 @@ backup_*/
 /flclash-backups/
 
 # 临时文件与日志
-.mihomo-verify-*/
 coverage/
 node_modules/
 *.log
@@ -17,5 +16,6 @@ connection_log*.txt
 .DS_Store
 Thumbs.db
 
-# 本地 Agent 说明
+# 本地 Agent 说明和会话附件
 AGENTS.md
+/.codex-attachments/

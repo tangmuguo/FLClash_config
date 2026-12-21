@@ -241,14 +241,10 @@ function buildRules(isAndroid) {
     "DOMAIN-SUFFIX,doh.pub",
     "DOMAIN-SUFFIX,alidns.com",
     "GEOSITE,bilibili",
-    "GEOSITE,microsoft@cn"
-  ]);
-  // @concord
-  addDirectConditions([
+    "GEOSITE,microsoft@cn",
     "DOMAIN-SUFFIX,bilivideo.cn",
     "GEOSITE,steam@cn"
   ]);
-  // @endconcord
   if (!android) {
     addDirectConditions([
       "GEOSITE,apple-cn",

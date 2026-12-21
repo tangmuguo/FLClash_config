@@ -93,12 +93,7 @@ function buildGroups(nodes, isAndroid) {
   select(media, [mediaDefault].concat(low, normal, general), mediaIcon);
   if (isAndroid) select("Firefox", ["DIRECT", general].concat(jpOptions, names(jp)));
   restricted(bybit, bybitPool, ["Bybit Fallback"], bybitIcon);
-  // @mihomo
-  select("Academic Web", ["DIRECT", general].concat(names(jp.slice(0, 5))), qure + "Scholar.png");
-  // @endmihomo
-  // @concord
   select("Academic Web", ["DIRECT"].concat(jp.length ? [japan] : [], general), qure + "Scholar.png");
-  // @endconcord
 
   probe("Global Fallback", autoPool(nodes), "https://img.icons8.com/fluency/96/shield.png");
   probe(japan, names(jpAuto), qure + "Japan.png");
@@ -113,9 +108,8 @@ function buildGroups(nodes, isAndroid) {
   // PASS 让新连接从下一条规则继续匹配，保留原来的国内外分流。
   select("CS2", ["DIRECT", "PASS"], qure + "Game.png");
   // @endwindows
-  // @concord
 
-  // Concord 的 Smart 按连接表现选路，仅用于通用组与媒体组；三个专组统一使用顺序回退保证出口稳定。
+  // 仅通用与媒体组使用 Smart。三个专组继续按顺序回退。
   var smart = [];
   var apac = ["HK", "TW", "JP", "SG"];
   function isApac(node) { return apac.indexOf(node.region) !== -1; }
@@ -198,8 +192,4 @@ function buildGroups(nodes, isAndroid) {
     return isApac(node) ? 1.15 : 1;
   });
   return ui.concat(smart, fallbacks, tests);
-  // @endconcord
-  // @mihomo
-  return ui.concat(fallbacks, tests);
-  // @endmihomo
 }

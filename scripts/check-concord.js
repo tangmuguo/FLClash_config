@@ -1,4 +1,4 @@
-// 用 FlClash 0.9.7-pre.2 自带的 Concord 原生 compose（内置 QuickJS + inbounds:false）检查双端生成结果，不启动代理服务或读取真实订阅。
+// 用 FlClash 0.9.7 自带的 QuickJS 和 compose 检查双端脚本，不启动代理或读取真实订阅。
 const assert = require('node:assert/strict');
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -8,8 +8,8 @@ const path = require('node:path');
 if (!process.argv[2]) throw new Error('请传入 FlClashCore.exe 的路径');
 const core = path.resolve(process.argv[2]);
 const targets = [
-  { target: 'Windows', script: path.join(__dirname, '..', 'FlClash_Override_Windows.js'), args: [] },
-  { target: 'Android_Concord', script: path.join(__dirname, '..', 'FlClash_Override_Android_Concord.js'), args: ['--android'] },
+  { target: 'Windows', args: [], platformGroup: 'CS2' },
+  { target: 'Android', args: ['--android'], platformGroup: 'Firefox' },
 ];
 const cases = {
   '混合地区和倍率': ['JP 5x', '美国 1x', 'KR 3x', '香港 0.2x', '日本 1x'],
@@ -44,30 +44,44 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'flclash-concord-'));
 const source = path.join(dir, 'source.json');
 const recipe = path.join(dir, 'recipe.json');
 try {
-  for (const { target, script, args } of targets) {
-    fs.writeFileSync(recipe, JSON.stringify({
-      compose: {
-        source: { path: source, inbounds: false, system: false },
-        script,
-      },
-    }));
+  for (const { target, args, platformGroup } of targets) {
+    const script = path.join(__dirname, '..', 'FlClash_Override_' + target + '.js');
+    function check(profile, patch = []) {
+      fs.writeFileSync(source, JSON.stringify({ mode: 'rule', ...profile }));
+      fs.writeFileSync(recipe, JSON.stringify({
+        compose: { source: { path: source, inbounds: false, system: false }, script, patch },
+      }));
+      const output = execFileSync(core, ['-t', ...args, '-c', recipe], {
+        encoding: 'utf8', windowsHide: true, cwd: dir, timeout: 15000,
+      });
+      return JSON.parse(output).warnings;
+    }
     for (const [label, names] of Object.entries(cases)) {
       const proxies = names.map((name, i) => ({ name, type: 'socks5', server: '127.0.0.1', port: 10000 + i }));
-      fs.writeFileSync(source, JSON.stringify({ mode: 'rule', proxies }));
-      const output = execFileSync(core, ['-t', ...args, '-c', recipe], {
-        encoding: 'utf8', windowsHide: true, cwd: dir, timeout: 15000,
-      });
-      assert.deepEqual(JSON.parse(output).warnings, [], target + ' · ' + label + ' ' + output);
+      assert.deepEqual(check({ proxies }), [], target + ' · ' + label);
       console.log(target + ' · ' + label + ' 通过，零警告');
     }
+
+    // 0.9.7 在脚本之后限制订阅入站。模拟客户端开启「追加系统DNS」时的 fill 和 append。
+    const enabled = { path: '/dns/enable', is: true };
+    const overrideWarnings = check({
+      proxies: [{ name: 'JP 01', type: 'socks5', server: '127.0.0.1', port: 10001 }],
+      'proxy-groups': [{ name: '订阅原组', type: 'select', proxies: ['JP 01'] }],
+      rules: ['MATCH,订阅原组'],
+      listeners: [{ name: '订阅入站', type: 'mixed', port: 12345, proxy: '订阅原组' }],
+      dns: { enable: true, listen: '127.0.0.1:1053', nameserver: [], 'append-system': true },
+    }, [
+      { op: 'fill', path: '/dns/nameserver', if: enabled },
+      { op: 'append', path: '/dns/nameserver', value: ['system://'], if: enabled },
+      { op: 'prepend', path: '/rules', value: ['DOMAIN,app-rule.example,' + platformGroup] },
+    ]);
+    assert.deepEqual(overrideWarnings, [], target + ' · 0.9.7 远程订阅与客户端覆写');
+    console.log(target + ' · 0.9.7 远程订阅与客户端覆写通过，零警告');
+
     for (const [label, spec] of Object.entries(quarantineCases)) {
-      fs.writeFileSync(source, JSON.stringify({ mode: 'rule', proxies: spec.proxies }));
-      const output = execFileSync(core, ['-t', ...args, '-c', recipe], {
-        encoding: 'utf8', windowsHide: true, cwd: dir, timeout: 15000,
-      });
-      const warnings = JSON.parse(output).warnings;
-      assert.ok(warnings.every(w => w.code === 'proxy_quarantined'), target + ' · ' + label + ' 出现连带组警告: ' + output);
-      assert.deepEqual(warnings.map(w => w.subject && w.subject.name), spec.expectedQuarantined, target + ' · ' + label + ' ' + output);
+      const warnings = check({ proxies: spec.proxies });
+      assert.ok(warnings.every(w => w.code === 'proxy_quarantined'), target + ' · ' + label + ' 出现连带组警告 ' + JSON.stringify(warnings));
+      assert.deepEqual(warnings.map(w => w.subject && w.subject.name), spec.expectedQuarantined, target + ' · ' + label);
       console.log(target + ' · ' + label + ' 通过，仅保留节点隔离提示');
     }
   }

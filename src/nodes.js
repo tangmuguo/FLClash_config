@@ -121,10 +121,6 @@ function classifyNodes(config) {
 
   var info = /剩余|流量(?:用量|信息|包|重置|剩余|已用|[:：])|到期|重置|套餐|官网|网址|订阅|已用|总共|失联|不限时|有效期|过期|交流群|通知群|(?:^|[^a-z])(?:expires?|expired|traffic|remaining|reset|subscription|quota|renewal)(?:$|[^a-z])/i;
   var download = /下载|(?:^|[^a-z])downloads?(?:$|[^a-z])/i;
-  // @mihomo
-  var builtin = /^(?:DIRECT|REJECT|REJECT-DROP|PASS|PASS-RULE|COMPATIBLE|GLOBAL)$/i;
-  // @endmihomo
-  // @concord
   var builtin = /^(?:DIRECT|REJECT|REJECT-(?:DROP|NO-DROP|TINYGIF|IMG|DICT|ARRAY|200|VIDEO)|PASS|PASS-RULE|COMPATIBLE|GLOBAL|TAILSCALE)$/i;
   var supportedTypes = /^(?:ss|vmess|vless|trojan|hysteria2|tuic|anytls|socks5|http|wireguard|masque|openvpn|hysteria|ssr|snell|mieru|ssh|shadowquic|gost-relay|naive|easytier)$/i;
   var unsupportedSsCiphers = /^(?:aes-192-(?:gcm|ccm)|x?chacha8-ietf-poly1305|rabbit128-poly1305|aegis-(?:128l|256)|aez-384|deoxys-ii-256-128|lea-(?:128|192|256)-gcm|ascon128a?|2022-blake3-aes-(?:128|256)-ccm)$/i;
@@ -168,7 +164,6 @@ function classifyNodes(config) {
   }
   var quarantined = Object.create(null);
   var dialers = Object.create(null);
-  // @endconcord
   var seen = Object.create(null);
   var nodes = [];
   config.proxies.forEach(function (proxy, i) {
@@ -180,7 +175,6 @@ function classifyNodes(config) {
     seen[name] = true;
     if (builtin.test(name.trim())) throw new Error("代理节点使用了内核保留名称：" + name);
     if (info.test(name) || /^(direct|reject|reject-drop|pass|pass-rule|dns|rematch)$/i.test(proxy.type)) return;
-    // @concord
     if (isConcordUnsupported(proxy)) {
       quarantined[name] = true;
       return;
@@ -188,14 +182,12 @@ function classifyNodes(config) {
     if (typeof proxy["dialer-proxy"] === "string" && proxy["dialer-proxy"].trim()) {
       dialers[name] = proxy["dialer-proxy"].trim();
     }
-    // @endconcord
     var price = priceOf(name);
     nodes.push({
       name: name, region: regionOf(name), multiplier: price.multiplier,
       high: price.high, low: price.low, download: download.test(name)
     });
   });
-  // @concord
   var dropped = true;
   while (dropped) {
     dropped = false;
@@ -208,7 +200,6 @@ function classifyNodes(config) {
       return true;
     });
   }
-  // @endconcord
   if (!nodes.length) throw new Error("内联 proxies 中没有可用节点，请检查订阅。");
   return nodes;
 }

@@ -5,7 +5,7 @@ function main(config) {
   var rules = buildRules(isAndroid);
   var network = buildNetwork(isAndroid, rules);
 
-  // Mihomo 的节点与策略组共享名称空间，提前给出可定位的错误。
+  // 节点与策略组共享名称空间，提前给出可定位的错误。
   var groupNames = Object.create(null);
   groups.forEach(function (group) { groupNames[group.name] = true; });
   config.proxies.forEach(function (proxy) {

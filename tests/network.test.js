@@ -1,18 +1,19 @@
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
 const test = require("node:test");
 const vm = require("node:vm");
+const { bundle } = require("../build");
 
-const networkContext = {};
-for (const name of ["network.js", "rules.js"]) {
-  const file = path.join(__dirname, "..", "src", name);
-  vm.runInNewContext(fs.readFileSync(file, "utf8"), networkContext, { filename: file });
-}
+// 使用各自的构建结果，让 Android 测试排除仅限 Windows 的代码块。
+const contexts = ["Windows", "Android"].map(platform => {
+  const context = {};
+  vm.runInNewContext(bundle(platform), context, { filename: platform + ".js" });
+  return context;
+});
 
 const domestic = ["https://doh.pub/dns-query#DIRECT", "https://dns.alidns.com/dns-query#DIRECT"];
 
 function buildNetwork(isAndroid) {
+  const networkContext = contexts[isAndroid ? 1 : 0];
   const result = networkContext.buildNetwork(isAndroid, networkContext.buildRules(isAndroid));
   return JSON.parse(JSON.stringify(result));
 }
@@ -26,7 +27,7 @@ function lacks(values, unexpected) {
 }
 
 test("buildNetwork is exposed as a plain script function", () => {
-  assert.equal(typeof networkContext.buildNetwork, "function");
+  for (const context of contexts) assert.equal(typeof context.buildNetwork, "function");
   assert.deepEqual(Object.keys(buildNetwork(false)), ["dns", "sniffer"]);
 });
 
@@ -124,6 +125,8 @@ test("Windows retains its hosts, connectivity, Apple and push exceptions", () =>
   const policy = result.dns["nameserver-policy"];
 
   assert.equal(result.dns["use-system-hosts"], true);
+  has(filter, "WORKGROUP");
+  has(filter, "*.*.xboxlive.com");
   [
     "localhost.ptlogin2.qq.com",
     "localhost.sec.qq.com",
@@ -146,6 +149,8 @@ test("Android retains its Mozilla and device connectivity exceptions", () => {
   const policy = result.dns["nameserver-policy"];
 
   assert.equal(result.dns["use-system-hosts"], false);
+  lacks(filter, "WORKGROUP");
+  lacks(filter, "*.*.xboxlive.com");
   [
     "+.use-application-dns.net",
     "connect.rom.miui.com",

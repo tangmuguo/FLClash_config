@@ -62,9 +62,8 @@ function checkGraph(config) {
   return leaves;
 }
 
-for (const platform of ['Windows', 'Android', 'Android_Concord']) {
-  const mobile = platform !== 'Windows';
-  const concord = platform !== 'Android';
+for (const platform of ['Windows', 'Android']) {
+  const mobile = platform === 'Android';
   const file = path.join(__dirname, '..', 'FlClash_Override_' + platform + '.js');
   const code = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
   const main = vm.runInNewContext(code + '\nmain', Object.create(null));
@@ -105,6 +104,9 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
     assert.deepEqual(run(structuredClone(out)), out);
     assert.equal(index(out).has('Firefox'), mobile);
     assert.equal(index(out).has('原组'), false);
+    assert.ok(out.rules.includes('GEOSITE,steam@cn,DIRECT'));
+    assert.ok(out.rules.includes('DOMAIN-SUFFIX,bilivideo.cn,DIRECT'));
+    if (mobile) assert.doesNotMatch(code, /language_server|WORKGROUP|xboxlive/);
     for (const group of out['proxy-groups']) {
       assert.doesNotMatch(group.name, /HK|Google JP or HK/);
       if (mobile) {
@@ -119,8 +121,27 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
       const expectedInterval = (group.type === 'smart' || group.type === 'fallback' ? 300 : 600) * (mobile ? 2 : 1);
       assert.equal(group.interval, expectedInterval, group.name);
       if (group.type === 'smart') assert.equal(group['max-failed-times'], 3);
-      if (!concord) assert.notEqual(group.type, 'smart');
     }
+  });
+
+  test(platform + ' 0.9.7 先执行脚本，替换订阅 DNS 并保留由内核处理的入站和系统字段', () => {
+    const input = profile(['JP 01', 'KR 01']);
+    const expected = run(structuredClone(input));
+    const hostFields = {
+      listeners: [{ name: '订阅入站', type: 'mixed', port: 12345 }],
+      ntp: { 'write-to-system': true },
+    };
+    const actual = run({
+      ...input, ...structuredClone(hostFields),
+      dns: {
+        enable: true, listen: '127.0.0.1:1053', 'append-system': true, nameserver: [],
+        'nameserver-policy': { '+.example.org': 'system' },
+      },
+      sniffer: { enable: false },
+    });
+    assert.deepEqual(actual, { ...expected, ...hostFields });
+    assert.equal(actual.dns.listen, undefined);
+    assert.equal(actual.dns['append-system'], undefined);
   });
 
   test(platform + ' CS2 开关的平台范围及客户端网络设置保留', () => {
@@ -168,14 +189,13 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
   test(platform + ' 媒体回退组先测速低倍率，普通节点兜底，不含高倍率', () => {
     const config = run(profile(['JP 3x', 'SG 1x', '香港 0.5x', '韩国 0.2x', '美国 1.5x', '未知 0.1x']));
     const groups = index(config);
-    const first = groups.get(media).proxies[concord ? 1 : 0];
-    const backup = groups.get(first);
+    const backup = groups.get(groups.get(media).proxies[1]);
     assert.equal(backup.type, 'fallback');
     const low = groups.get(backup.proxies[0]);
     assert.equal(low.type, 'url-test');
     assert.deepEqual(low.proxies, ['香港 0.5x', '韩国 0.2x']);
     assert.deepEqual(backup.proxies.slice(1), ['SG 1x', '美国 1.5x']);
-    assert.equal(index(run(profile(['JP 2x']))).get(media).proxies[concord ? 1 : 0], 'REJECT');
+    assert.equal(index(run(profile(['JP 2x']))).get(media).proxies[1], 'REJECT');
   });
 
   test(platform + ' Bybit 支持 15 个地区，移除韩国回退且无空引用', () => {
@@ -202,7 +222,7 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
     }
   });
 
-  if (concord) test(platform + ' Smart 仅用于通用与媒体组，分档前置排序并设置容差与权重', () => {
+  test(platform + ' Smart 仅用于通用与媒体组，分档前置排序并设置容差与权重', () => {
     const groups = index(run(profile(sample.map(([name]) => name))));
     const jpFallback = mobile ? '🇯🇵 Japan Fallback' : 'Japan Fallback';
     const fastest = mobile ? '⚡ Lowest Ping Auto' : 'Lowest Ping Auto';
@@ -281,7 +301,7 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
     assert.equal(index(run(profile(['SG 0.2x']))).get('Global Smart')['policy-priority'], undefined);
   });
 
-  if (concord) test(platform + ' Smart 媒体价格边界与专组空池', () => {
+  test(platform + ' Smart 媒体价格边界与专组空池', () => {
     const jpFallback = mobile ? '🇯🇵 Japan Fallback' : 'Japan Fallback';
     const cases = [
       [['JP 2x', 'SG 3x', '未知 0.1x'], ['JP 2x', 'SG 3x']],
@@ -340,10 +360,8 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
     assert.ok(groups.get(bybit).proxies.includes('🇰🇷韩国 Download 0.1x'));
     assert.ok(groups.get(cheap).proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
     assert.deepEqual(groups.get('Bybit Fallback').proxies, ['🇹🇼台湾 1x']);
-    if (concord) {
-      assert.ok(groups.get('Global Smart').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
-      assert.ok(groups.get('Media Smart').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
-    }
+    assert.ok(groups.get('Global Smart').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
+    assert.ok(groups.get('Media Smart').proxies.includes('🇺🇸美国01 | 合适下载使用-0.01倍'));
 
     const downloadOnly = run(profile(['🇯🇵日本 下载 0.01倍', '🇰🇷韩国 Download 0.1x']));
     const fallbackGroups = index(downloadOnly);
@@ -353,7 +371,7 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
     assert.deepEqual(fallbackGroups.get('Bybit Fallback').proxies, ['🇰🇷韩国 Download 0.1x']);
   });
 
-  if (concord) test(platform + ' 预跳过 Concord 不支持的节点，保留原始 proxies 并让空专组干净退化', () => {
+  test(platform + ' 预跳过内核不支持的节点，保留原始 proxies 并让空专组干净退化', () => {
     const input = profile(['US 1x']);
     input.proxies.unshift(
       { name: 'JP Unsupported', type: 'ss', server: '127.0.0.1', port: 10099, cipher: 'aes-192-gcm', password: 'pw' },
@@ -378,30 +396,10 @@ for (const platform of ['Windows', 'Android', 'Android_Concord']) {
     assert.throws(() => run({ 'proxy-providers': { p: { type: 'file' } } }), /provider/i);
     assert.throws(() => run(profile(['Google JP', 'JP 01'])), /重名/);
     assert.throws(() => run(profile(['ChatGPT', 'KR 01'])), /重名/);
-    if (concord) for (const name of ['Global Smart', 'Media Smart']) {
+    for (const name of ['Global Smart', 'Media Smart']) {
       assert.throws(() => run(profile([name, 'JP 01', 'KR 01'])), /重名/, name);
     }
     if (!mobile) assert.throws(() => run(profile(['CS2', 'JP 01', 'KR 01'])), /重名/, 'CS2');
     if (mobile) assert.throws(() => run(profile(['Firefox', 'JP 01', 'KR 01'])), /重名/, 'Firefox');
   });
 }
-
-test('Android_Concord 启用 Concord 0.9.7-pre.2 适配，同时保持 Android (Mihomo) 产物零改动兼容', () => {
-  const mihomoCode = fs.readFileSync(path.join(__dirname, '..', 'FlClash_Override_Android.js'), 'utf8');
-  const concordCode = fs.readFileSync(path.join(__dirname, '..', 'FlClash_Override_Android_Concord.js'), 'utf8');
-  assert.doesNotMatch(mihomoCode, /Global Smart|Media Smart|policy-priority|preferSmart|isConcordUnsupported|steam@cn|bilivideo\.cn/);
-  assert.doesNotMatch(concordCode, /language_server|WORKGROUP|xboxlive/);
-  const runMihomo = vm.runInNewContext(mihomoCode + '\nmain', Object.create(null));
-  const runConcord = vm.runInNewContext(concordCode + '\nmain', Object.create(null));
-  const names = sample.map(([name]) => name);
-  const mihomoOut = JSON.parse(JSON.stringify(runMihomo(profile(names))));
-  const concordOut = JSON.parse(JSON.stringify(runConcord(profile(names))));
-  assert.equal(mihomoOut.dns.listen, '127.0.0.1:1053');
-  assert.equal(concordOut.dns.listen, undefined);
-  assert.ok(concordOut.rules.includes('GEOSITE,steam@cn,DIRECT'));
-  assert.ok(concordOut.rules.includes('DOMAIN-SUFFIX,bilivideo.cn,DIRECT'));
-  assert.ok(!mihomoOut.rules.includes('GEOSITE,steam@cn,DIRECT'));
-  assert.deepEqual(index(concordOut).get('Academic Web').proxies, ['DIRECT', '🇯🇵 Japan Fallback', 'Everything Else']);
-  assert.deepEqual(index(mihomoOut).get('Academic Web').proxies, ['DIRECT', 'Everything Else', '日本东京 02', 'JP 01 5倍']);
-  assert.deepEqual(concordOut.sniffer, mihomoOut.sniffer);
-});
