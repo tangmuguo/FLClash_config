@@ -72,10 +72,19 @@ function buildGroups(nodes, isAndroid) {
   var jp = byPrice(nodes.filter(function (node) { return node.region === "JP"; }));
   var bybitRegions = ["KR", "TW", "MY", "VN", "TH", "PH", "ID", "AU", "NZ", "AE", "BR", "AR", "MX", "TR", "CH"];
   var bybitPool = byPrice(nodes.filter(function (node) { return bybitRegions.indexOf(node.region) !== -1; }));
-  var aiOthers = nodes.filter(function (node) {
-    return node.region && ["JP", "HK", "MO", "RU"].indexOf(node.region) === -1;
+  // 2026-12-21 核对 https://help.openai.com/en/articles/7947663
+  // 仅收录解析器已识别且整区支持的地区。UA 有地区例外，节点名称无法核实。
+  var chatRegions = [
+    "AE", "AR", "AT", "AU", "BD", "BE", "BH", "BR", "CA", "CH", "CZ", "DE", "DK",
+    "EG", "ES", "FI", "FR", "GB", "GR", "ID", "IE", "IL", "IN", "IS", "IT", "JP",
+    "KH", "KR", "KW", "KZ", "LA", "MM", "MX", "MY", "NL", "NO", "NZ", "PH", "PK",
+    "PL", "QA", "RO", "SA", "SE", "SG", "TH", "TR", "TW", "US", "UZ", "VN", "ZA"
+  ];
+  var chatJapan = chatRegions.indexOf("JP") !== -1 ? jp : [];
+  var chatOthers = nodes.filter(function (node) {
+    return node.region !== "JP" && chatRegions.indexOf(node.region) !== -1;
   });
-  var chat = byPrice(jp.concat(aiOthers));
+  var chat = byPrice(chatJapan.concat(chatOthers));
   var jpAuto = nonDownload(jp);
   var chatAuto = nonDownload(chat);
   var bybitAuto = nonDownload(bybitPool);
@@ -85,7 +94,7 @@ function buildGroups(nodes, isAndroid) {
   var normal = names(affordable.filter(function (node) { return !node.low; }));
 
   select(general, [fastest, "Global Fallback"].concat(jpOptions, names(nodes), "DIRECT"), qure + "Global.png");
-  restricted("ChatGPT", chat, [ai].concat(jpOptions), chatIcon);
+  restricted("ChatGPT", chat, [ai].concat(chatJapan.length ? jpOptions : []), chatIcon);
   restricted("Google JP", jp, jpOptions, icons + "google-color.png");
 
   // 低倍率组内测速，整个低倍率组失效后才尝试普通节点。手选通用组是显式退出价格限制。

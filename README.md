@@ -1,6 +1,6 @@
 # FlClash 双端分流覆写
 
-适用于 [FlClash 0.9.7 正式版](https://github.com/concord-net/FlClash/releases/tag/v0.9.7)。Windows 和 Android 各有一份独立脚本，两端沿用 0.9.7-pre.2 的分流规则、策略组和 DNS 策略。
+适用于 [FlClash 0.9.7 正式版](https://github.com/concord-net/FlClash/releases/tag/v0.9.7)。Windows 和 Android 各有一份独立脚本。两端保留原策略组名称和 Smart 参数，ChatGPT 改用本地地区白名单。
 
 | 平台 | 导入文件 | 远程同步地址 |
 | --- | --- | --- |
@@ -86,7 +86,7 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 | --- | --- | --- | --- |
 | Everything Else | Global Smart | Global Smart | 普通海外流量。Global Smart 优先常规平价节点（港台日新轻微加权），下载专用与高倍率节点软降权兜底 |
 | Google JP | Japan Fallback | Japan Fallback | 仅日本，含账号、支付、Play、YouTube、Gemini 和 Google Scholar |
-| ChatGPT | ChatGPT Fallback | ChatGPT Fallback | 地区明确且排除香港、澳门、俄罗斯，同档日本优先 |
+| ChatGPT | ChatGPT Fallback | ChatGPT Fallback | 限本地白名单地区，低于 2 倍优先，同档日本优先 |
 | Bybit | Bybit Fallback | Bybit Fallback | 韩国、台湾、马来西亚、越南、泰国、菲律宾、印尼、澳大利亚、新西兰、阿联酋、巴西、阿根廷、墨西哥、土耳其、瑞士 |
 | Media (Except YouTube) | Media Smart | Media Smart | Netflix、X、Telegram、Instagram、Discord、Reddit 等，倍率限制见下文 |
 | Academic Web | DIRECT | DIRECT | 外文学术期刊默认直连，可手选 Japan Fallback（无日本节点时省略）或 Everything Else。中文期刊和校园网直连 |
@@ -95,7 +95,15 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 
 [Smart](https://github.com/concord-net/concord/blob/75f4014f32e149732979cf167485820199263400/docs/usage.md#smart-groups) 只用于通用组和媒体组。内核综合探测延迟和实际连接表现选路，TCP 按注册主域或目标 IP 记住选择 1 小时。探测间隔为 Windows 300 秒、Android 600 秒。需要固定出口时，在业务组里直接选择节点。
 
-脚本通过 `policy-priority` 调整候选顺序和权重。常规节点可用时，同档略微偏好港、台、日、新（`1.15`）。Media Smart 额外偏好非下载低倍率节点（`1.5` / `1.35`）。下载专用节点在两组中降权（`0.15` / `0.12`），Global Smart 还会降低高倍率节点的权重（`0.08` / `0.05`）。
+脚本通过 `policy-priority` 调整候选顺序和权重。常规节点可用时，同档略微偏好港、台、日、新（`1.15`）。Media Smart 额外偏好非下载低倍率节点（`1.5` / `1.35`）。下载专用节点在两组中降权（`0.15` / `0.12`），Global Smart 还会降低高倍率节点的权重（`0.08` / `0.05`）。即使平价节点健康，速度优势足够大的高倍率节点仍可能被 Global Smart 选中。
+
+### ChatGPT 地区白名单
+
+2026-12-21 按 [OpenAI 支持地区清单](https://help.openai.com/en/articles/7947663-chatgpt-and-openai-api-supported-countries-and-territories) 核对，只在 [src/groups.js](./src/groups.js) 的 `chatRegions` 中收录脚本能识别且官方未注明地区例外的地区。脚本运行时不联网更新清单。新增地区或官方清单变化时，需人工复核并重新构建。
+
+自动组和手选列表都排除中国大陆、香港、澳门、俄罗斯、标有地区例外的乌克兰，以及名称冲突或地区不明的节点。没有合格节点时，ChatGPT 只提供 `REJECT`。更新后若原先固定的节点已被移除，请重新核对选择。节点名称和旗帜不能证明实际出口。
+
+例如，日本 1 倍失效而新加坡 1 倍、日本 5 倍均健康时，ChatGPT Fallback 优先新加坡 1 倍。仅剩合格的高倍率节点时仍可回退。
 
 ### 节点筛选
 
@@ -145,6 +153,8 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 
 海外上游为 Cloudflare 和 Google 的 DoH（`1.1.1.1`、`8.8.8.8`）。匹配后只查询该组的两个上游，均失败时不回退到国内 DNS。脚本没有配置明文 UDP 上游。**系统 DNS 例外是否加密取决于设备和当前网络**，校内专用记录仍需系统 DNS 能解析。
 
+**升级后两端分别核对**「追加系统 DNS」已关闭、没有启用冲突的 DNS 覆写。查看最终配置时，`dns.nameserver`、`direct-nameserver`、`proxy-server-nameserver` 应只包含腾讯和阿里 DoH，两个策略表中仅北科大和内网例外使用系统解析。公网 DoH 全部失败时允许解析失败。客户端可在脚本之后改写这些字段，同步脚本无法替你关闭客户端开关。
+
 DNS 策略复用 `DOMAIN`、`DOMAIN-SUFFIX` 和 `GEOSITE` 的顺序。进程、IP、关键词及 UDP 条件只影响流量，未被其他域名规则识别的目标仍用国内 DoH。手选学术组或 Firefox 的代理不会改变其 DNS。海外查询跟随对应组，Smart 可能为不同连接选择不同节点，手动将通用组切到 `DIRECT` 也会让该组直连海外 DoH。
 
 `resolver.arpa` 和 Android 的 `use-application-dns.net` 保留域名不存在响应，无法阻止所有自定义 DoH。`dns.ipv6: false` 抑制 AAAA 回答，IPv6 实际路径仍由客户端和系统网络决定。
@@ -161,7 +171,9 @@ node --test
 
 `--check` 检查两份脚本与源码是否一致。测试使用模拟订阅，覆盖地区冲突、倍率边界、缺失地区、嵌套组、规则优先级、UDP、DNS 和平台差异。无需读取真实订阅。
 
-在 Windows 上还可用 FlClash 0.9.7 正式版自带的内核检查两份脚本。工具通过 `-t` 和 `compose` 在内置 QuickJS 中执行脚本，模拟远程订阅（`inbounds: false`、`system: false`）及客户端追加系统 DNS、置顶规则的场景。Android 使用 `--android` 模式。常规用例要求零警告，隔离用例只允许预期的节点隔离提示。检查不会启动代理或切换当前配置。
+在 Windows 上还可用 FlClash 0.9.7 正式版自带的内核检查两份脚本。工具通过 `-t` 和 `compose` 在内置 QuickJS 中执行脚本，模拟远程订阅（`inbounds: false`、`system: false`）及客户端置顶规则。Android 使用 `--android` 模式。常规用例要求零警告，隔离用例只允许预期的节点隔离提示。
+
+工具在模拟客户端覆写后检查默认、直连、节点及引导上游、内网例外和五个海外业务组的代表域名策略。另有两个反例，分别追加 `system://` 和替换上游列表，必须被最终值检查识别。检查只作用于临时测试配置，不启动代理、不读取设备实际设置，也不验证真实 DNS 流量。
 
 ```powershell
 node scripts/check-concord.js 'E:\FlClash\FlClashCore.exe'

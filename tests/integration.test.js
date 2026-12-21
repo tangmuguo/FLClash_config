@@ -71,7 +71,7 @@ for (const platform of ['Windows', 'Android']) {
   const bybit = 'Bybit';
   const strict = {
     'Google JP': region => region === 'JP',
-    ChatGPT: region => !!region && !['HK', 'MO', 'RU'].includes(region),
+    ChatGPT: region => ['JP', 'SG', 'KR'].includes(region), // sample 中的合格地区
     [bybit]: region => region === 'KR' || bybitExtras.includes(region),
   };
 
@@ -184,6 +184,36 @@ for (const platform of ['Windows', 'Android']) {
     const firstPool = name => onlyExpensiveJapan.get(onlyExpensiveJapan.get(name).proxies[0]).proxies;
     assert.deepEqual(firstPool('Google JP'), ['JP 5倍']);
     assert.deepEqual(firstPool('ChatGPT'), ['SG 1x', 'JP 5倍']);
+  });
+
+  test(platform + ' ChatGPT 只允许可识别的官方支持地区，自动与手选一致', () => {
+    const allowed = ['SG 1x', 'JP 1x', 'DE 1x', 'US 5x', 'TW 1x', 'KR 1x'];
+    const blocked = ['中国大陆 1x', '香港 1x', '澳门 1x', '俄罗斯 1x',
+      '乌克兰 1x', '未知 1x', '日本→香港', '日本 美国 1x'];
+    const config = run(profile([...blocked, ...allowed]));
+    const groups = index(config);
+    const chat = groups.get('ChatGPT');
+    const fallback = groups.get('ChatGPT Fallback');
+    assert.equal(fallback.type, 'fallback');
+    assert.deepEqual(fallback.proxies, ['JP 1x', 'SG 1x', 'DE 1x', 'TW 1x', 'KR 1x', 'US 5x']);
+    assert.deepEqual(new Set(chat.proxies), new Set(['ChatGPT Fallback',
+      mobile ? '🇯🇵 Japan Fallback' : 'Japan Fallback',
+      mobile ? '🇯🇵⚡ Lowest Ping Auto JP' : 'Lowest Ping Auto JP', ...allowed, 'REJECT']));
+    assert.deepEqual(checkGraph(config)('ChatGPT'), new Set([...allowed, 'REJECT']));
+    const empty = index(run(profile(blocked)));
+    assert.deepEqual(empty.get('ChatGPT').proxies, ['REJECT']);
+    assert.equal(empty.has('ChatGPT Fallback'), false);
+    const onlyHigh = index(run(profile(['CN 1x', 'UA 1x', '德国 5x'])));
+    assert.deepEqual(onlyHigh.get('ChatGPT Fallback').proxies, ['德国 5x']);
+    assert.deepEqual(onlyHigh.get('Global Smart').proxies, ['CN 1x', 'UA 1x', '德国 5x']);
+    assert.deepEqual(onlyHigh.get('Media Smart').proxies, ['CN 1x', 'UA 1x']);
+  });
+
+  test(platform + ' 解析器新增地区时，未核对的地区默认不进入 ChatGPT', () => {
+    const buildGroups = vm.runInNewContext(code + '\nbuildGroups', Object.create(null));
+    const groups = buildGroups([{ name: '新增地区', region: 'ZZ' }], mobile);
+    assert.deepEqual(Array.from(groups.find(g => g.name === 'ChatGPT').proxies), ['REJECT']);
+    assert.ok(!groups.some(g => g.name === 'ChatGPT Fallback'));
   });
 
   test(platform + ' 媒体回退组先测速低倍率，普通节点兜底，不含高倍率', () => {
