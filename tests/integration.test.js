@@ -144,7 +144,7 @@ for (const platform of ['Windows', 'Android']) {
     assert.equal(actual.dns['append-system'], undefined);
   });
 
-  test(platform + ' CS2 开关的平台范围及客户端网络设置保留', () => {
+  test(platform + ' 游戏沿用通用分流，保留客户端网络设置', () => {
     const input = profile(['未知节点 1x']);
     input.tun = { enable: true, mtu: 1500, 'auto-route': true };
     input['find-process-mode'] = 'always';
@@ -154,18 +154,11 @@ for (const platform of ['Windows', 'Android']) {
     assert.equal(config['find-process-mode'], 'always');
     const groups = index(config);
     assert.equal(groups.has('Teredo'), false);
+    assert.equal(groups.has('CS2'), false);
     for (const [name, group] of groups) {
-      if (name !== 'CS2') assert.ok(!group.proxies.includes('CS2') && !group.proxies.includes('PASS'), name);
+      assert.ok(!group.proxies.includes('CS2') && !group.proxies.includes('PASS'), name);
     }
-    if (mobile) {
-      assert.equal(groups.has('CS2'), false);
-      assert.doesNotMatch(code, /cs2\.exe|5EClient|Bucky64|完美世界竞技平台|vibran|WmgpOptimizer|pwautil/i);
-      return;
-    }
-    assert.equal(groups.get('CS2').type, 'select');
-    assert.deepEqual(groups.get('CS2').proxies, ['DIRECT', 'PASS']);
-    assert.deepEqual(checkGraph(config)('CS2'), new Set(['DIRECT', 'PASS']));
-    assert.ok(config.rules.includes('PROCESS-NAME,cs2.exe,CS2'));
+    assert.doesNotMatch(config.rules.join('\n'), /,CS2$|cs2\.exe|5EClient|Bucky64|完美世界竞技平台|vibran|WmgpOptimizer|pwautil/im);
     const sanitizedPolicy = { ...config.dns['nameserver-policy'] };
     delete sanitizedPolicy['geosite:steam@cn'];
     assert.doesNotMatch(JSON.stringify([{ ...config.dns, 'nameserver-policy': sanitizedPolicy }, config.sniffer]),
@@ -429,7 +422,7 @@ for (const platform of ['Windows', 'Android']) {
     for (const name of ['Global Smart', 'Media Smart']) {
       assert.throws(() => run(profile([name, 'JP 01', 'KR 01'])), /重名/, name);
     }
-    if (!mobile) assert.throws(() => run(profile(['CS2', 'JP 01', 'KR 01'])), /重名/, 'CS2');
+    assert.ok(index(run(profile(['CS2', 'JP 01']))).get('Everything Else').proxies.includes('CS2'));
     if (mobile) assert.throws(() => run(profile(['Firefox', 'JP 01', 'KR 01'])), /重名/, 'Firefox');
   });
 }

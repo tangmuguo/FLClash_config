@@ -8,7 +8,7 @@ const path = require('node:path');
 if (!process.argv[2]) throw new Error('请传入 FlClashCore.exe 的路径');
 const core = path.resolve(process.argv[2]);
 const targets = [
-  { target: 'Windows', args: [], platformGroup: 'CS2' },
+  { target: 'Windows', args: [], platformGroup: 'Academic Web' },
   { target: 'Android', args: ['--android'], platformGroup: 'Firefox' },
 ];
 const cases = {

@@ -112,11 +112,6 @@ function buildGroups(nodes, isAndroid) {
   probe(fastest, autoPool(nodes), qure + "Auto.png", 50);
   probe(fastestJP, autoPool(jpAuto), qure + "Japan.png", 100);
   probe(cheap, low, emoji + "Coin/3D/coin_3d.png", 80);
-  // @windows
-
-  // PASS 让新连接从下一条规则继续匹配，保留原来的国内外分流。
-  select("CS2", ["DIRECT", "PASS"], qure + "Game.png");
-  // @endwindows
 
   // 仅通用与媒体组使用 Smart。三个专组继续按顺序回退。
   var smart = [];

@@ -1,6 +1,6 @@
 # FlClash 双端分流覆写
 
-适用于 [FlClash 0.9.7 正式版](https://github.com/concord-net/FlClash/releases/tag/v0.9.7)。Windows 和 Android 各有一份独立脚本。两端保留原策略组名称和 Smart 参数，ChatGPT 改用本地地区白名单。
+适用于 [FlClash 0.9.7 正式版](https://github.com/concord-net/FlClash/releases/tag/v0.9.7)。Windows 和 Android 各有一份独立脚本。两端使用相同的 Smart 选路逻辑和 ChatGPT 地区白名单。
 
 | 平台 | 导入文件 | 远程同步地址 |
 | --- | --- | --- |
@@ -26,36 +26,11 @@
 - **Windows**　需要接管非系统代理流量时开启 TUN。需要进程兜底时将「查找进程」设为 strict 或 always。TUN、MTU、IPv6 和进程查找由客户端控制。
 - **Android**　开启 VPN 和 DNS 劫持，关闭「允许应用绕过 VPN」。进程查找可关闭。被访问控制排除的应用不会经过脚本规则，包括应用内浏览器。建议保留默认 VPN 地址。若[自定义地址](https://github.com/concord-net/FlClash/blob/v0.9.7/android/service/src/main/java/com/follow/clash/service/models/TunAddresses.kt#L48-L60)，请避开脚本的 Fake-IP 网段 `198.18.0.0/16`。
 - **两端**　内核使用内置网络栈，忽略 `tun.stack`。关闭「追加系统DNS」，取消冲突的 DNS 和嗅探覆写。[0.9.7 客户端](https://github.com/concord-net/FlClash/blob/v0.9.7/lib/common/recipe.dart#L432-L454) 会在脚本执行后应用这些设置，可能替换整份上游列表或追加 `system://`。应用自带的加密 DNS 和未被接管的流量仍需单独检查。
-- **Steam 与下载**　`GEOSITE,steam@cn` 命中的国内下载 CDN 直连。登录、在线连接、商店、社区、海外下载源和其他游戏仍按原规则分流。
+- **Steam 与下载**　`GEOSITE,steam@cn` 命中的国内下载 CDN 直连。Steam 登录、商店、社区、海外下载源以及 CS2、5E、完美世界竞技平台均按通用规则分流。同步 Windows 脚本并应用后，原有的 CS2 策略组会消失。
 
-### Windows 上用完美或 5E 玩 CS2
+### 可选的赛后日志检查
 
-1. 同步 Windows 脚本并应用配置，在 FlClash 选**规则模式**，开启 **TUN**，将「查找进程」设为 **always**（也可用 strict）。确认「代理」页出现 **CS2** 组。
-2. 打开平台前选好下表中的模式。完美和 5E 都用同一个 `cs2.exe`，脚本无法根据启动来源自动切换。FlClash 可能记住上一次的选择。
-3. 从平台启动游戏并进服，在「连接」中查看 `cs2.exe` 的 UDP 流量。用 `DIRECT` 时，比赛连接应经过 CS2 组并以 `DIRECT` 为出口。进程为空时先检查进程查找和 TUN 是否生效。若客户端已提前命中其他规则，检查额外置顶规则。
-
-| CS2 组 | 适用场景 | 对三者新连接的影响 |
-| --- | --- | --- |
-| `DIRECT`（默认） | 完美、5E 对局 | 识别到的游戏、平台和专用辅助进程的 TCP、UDP 都直连，不依赖代理节点的 UDP 能力或 Smart 切换 |
-| `PASS` | 官匹、海外服或停用这项改动 | [继续匹配后面的原有规则](https://github.com/concord-net/concord/blob/75f4014f32e149732979cf167485820199263400/crates/tunnel/src/route.rs#L497-L519)，国内目标仍可直连，其他目标按原策略处理，后台平台连接也一起切换 |
-
-开关覆盖 `cs2.exe`、`5EClient.exe`、`Bucky64.exe`、`完美世界竞技平台.exe`、完美的 pwautil 和 WmgpOptimizer 系列，以及 5E 的 `vibran` 目录下的 `steamlauncher.exe` 和 `steamnet_check.exe`。未识别的进程继续按原规则处理。没有对公共域名、整段 UDP 端口或服务器 IP 统一放行，也不改变 DNS、Fake-IP、嗅探或 TUN 参数。
-
-#### 游戏直连后仍与 Steam 一起掉线
-
-FlClash 0.9.6 可能把 Windows 的 Teredo 隧道地址变化当成网络切换，重置经过内核的连接。TUN 下的 `DIRECT` 也会受影响，FlClash 网卡本身可以一直保持连接。详见[上游问题记录](https://github.com/concord-net/FlClash/issues/3225)和[官方修复](https://github.com/concord-net/FlClash/commit/250ac34443a41bacb0489e3f6c8094e5e6852edd)。
-
-[0.9.7 正式版](https://github.com/concord-net/FlClash/releases/tag/v0.9.7) 已修复这个问题。仅拦截探测包仍可能发生隧道地址变化，因此覆写脚本不再单独处理 Teredo。同步脚本不会改变 Windows 的隧道设置。
-
-如果复现了上述问题、暂时保留 0.9.6 且不用 Xbox 等依赖 Teredo 的服务，可在对局外单独禁用系统 Teredo。该设置会在退出 FlClash 后保留，不关闭普通 IPv6。按 [Microsoft 的 netsh 说明](https://learn.microsoft.com/zh-cn/windows-server/administration/windows-commands/netsh-interface)操作。
-
-1. 用 `netsh interface teredo show state` 记录原来的 `Type`。仅有 `State = offline` 时仍可能重试。
-2. 在管理员终端运行 `netsh interface teredo set state type=disabled`，再次核对 `Type = disabled`。
-3. 要恢复时，在管理员终端把类型改回第 1 步的值。例如原值为 `natawareclient` 时运行 `netsh interface teredo set state type=natawareclient`。
-
-**开局前应用配置，对局中保持设置不变。** 已建立的连接可能沿用原出口，建议从新连接测试。可先打超过 10 分钟的 5E 死斗，再核对有无停包和同期 Steam 断开。Steam 仍按原规则分流。若另用 UU 加速器，沿用原先的独立用法，先关闭 FlClash 和 TUN，再开加速器。
-
-#### 赛后核对（可选）
+下方工具需要手动运行，FlClash 不会调用它。工具只读取本地日志和系统状态，不参与分流。
 
 在项目根目录用 Node.js 运行。第一条检查今天，第二条按本地日期回查并核对 Windows 中名为 FlClash 的网络事件。日期换成实际比赛日。
 
@@ -90,7 +65,6 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 | Bybit | Bybit Fallback | Bybit Fallback | 韩国、台湾、马来西亚、越南、泰国、菲律宾、印尼、澳大利亚、新西兰、阿联酋、巴西、阿根廷、墨西哥、土耳其、瑞士 |
 | Media (Except YouTube) | Media Smart | Media Smart | Netflix、X、Telegram、Instagram、Discord、Reddit 等，倍率限制见下文 |
 | Academic Web | DIRECT | DIRECT | 外文学术期刊默认直连，可手选 Japan Fallback（无日本节点时省略）或 Everything Else。中文期刊和校园网直连 |
-| CS2 | DIRECT | 无 | CS2、完美和 5E 共用，可选 PASS 恢复原分流 |
 | Firefox | 无 | DIRECT | 仅 Mozilla 生态域名，包括账号同步和插件商店。浏览器访问其他网站按目标网站归组 |
 
 [Smart](https://github.com/concord-net/concord/blob/75f4014f32e149732979cf167485820199263400/docs/usage.md#smart-groups) 只用于通用组和媒体组。内核综合探测延迟和实际连接表现选路，TCP 按注册主域或目标 IP 记住选择 1 小时。探测间隔为 Windows 300 秒、Android 600 秒。需要固定出口时，在业务组里直接选择节点。
@@ -129,7 +103,7 @@ node scripts/check-cs2.js --date 2026-01-15 --flclash
 ## 路由与 DNS
 
 - 先处理 Windows 的 IDM 阻断、订阅更新、内网、回环和校园网。订阅域名直连仅覆盖已列出的地址，换服务商时可在 [src/rules.js](./src/rules.js) 补充。
-- Windows 的 CS2 进程规则紧接内网和校园网规则，先于业务域名和通用分流。其他进程仍以已知业务域名优先。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体。两端都将 `GEOSITE,steam@cn` 与 `bilivideo.cn` 提前归入国内直连。Gemini 与 AI Studio 覆盖 `.google.dev`、`.google` 等跨后缀域名，ChatGPT 覆盖 `chat.com` 及核心验证与功能灰度域名以防落入香港等非支持地区。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 与 Antigravity 访问 GitHub 走 Everything Else，访问知网直连，未分类的 ChatGPT、Codex、Antigravity（含 `Antigravity.exe` 及安装目录 `resources\bin\` 下的 `language_server.exe`、`agy-desktop-rtc.exe`、`agy-desktop-helper.exe`）请求才由进程规则接管。
+- Windows 优先匹配已知业务域名，进程规则用于兜底。Google Scholar 归 Google，Discord 的特定 Google 云存储上传域名归媒体。两端都将 `GEOSITE,steam@cn` 与 `bilivideo.cn` 提前归入国内直连。Gemini 与 AI Studio 覆盖 `.google.dev`、`.google` 等跨后缀域名，ChatGPT 覆盖 `chat.com` 及核心验证与功能灰度域名以防落入香港等非支持地区。Windows 下微信内打开 ChatGPT 走 ChatGPT，Codex 与 Antigravity 访问 GitHub 走 Everything Else，访问知网直连，未分类的 ChatGPT、Codex、Antigravity（含 `Antigravity.exe` 及安装目录 `resources\bin\` 下的 `language_server.exe`、`agy-desktop-rtc.exe`、`agy-desktop-helper.exe`）请求才由进程规则接管。
 - 专组命中后若所选节点不支持 UDP，同条件的阻断规则会拦住该请求，TCP 仍可使用。部分语音或 QUIC 连接可能不可用。
 - Telegram 与 Google 的 IP 兜底依赖支持这两个分类的 GeoIP 库，保留 `no-resolve`。[内核只读 MMDB](https://github.com/concord-net/concord/blob/75f4014f32e149732979cf167485820199263400/docs/compatibility.md#L114)，两端都应更新 `GEOIP.metadb`，单独更新 `GeoIP.dat` 无效。末尾的 `GEOIP,CN,DIRECT` 允许为未知域名触发本地解析，方便长尾国内网站直连，其余请求走通用组。
 
